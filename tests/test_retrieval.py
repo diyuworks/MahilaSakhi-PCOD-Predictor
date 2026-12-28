@@ -183,7 +183,7 @@ def test_retrieval_eval_dataset_integrity():
     assert {"direct_en", "paraphrased_en", "hinglish", "out_of_scope"} <= categories
 
     for c in cases:
-        assert c["status"] == "unverified"
+        assert c["status"] == "verified"
         if c["category"] == "out_of_scope":
             assert c["relevant_chunk_ids"] == []
         else:

@@ -157,7 +157,7 @@ cd MahilaSakhi-PCOD-Predictor
 
 ### 2️⃣ Run Tests
 ```bash
-# Backend pytest suite (250 tests; FAISS & PyMuPDF tests use importorskip when optional extras are absent)
+# Backend pytest suite (255 tests; optional RAG/FastAPI tests use importorskip when extras are absent)
 python -m pytest tests -v
 
 # Chat v2 golden eval suite (86 cases)
@@ -168,6 +168,29 @@ cd frontend
 npm test -- --watchAll=false --runInBand
 cd ..
 ```
+
+---
+
+## ⚡ FastAPI RAG Service & Structured LLM Client
+
+Alongside the Flask app (kept unchanged for existing routes and safety gates), MahilaSakhi provides:
+
+### 1. FastAPI RAG Microservice (`backend/rag_service.py`)
+Exposes strict Pydantic-validated endpoints with automatic OpenAPI docs at `/docs`:
+* `GET /health` — active default retriever and supported modes
+* `POST /retrieve` — runs `tfidf`, `bm25`, `vector`, or `hybrid` with `only_verified=True` default, returning ranked chunks, raw scores, and `latency_ms`
+* `POST /ingest` — Markdown chunking preview with `heading` breadcrumbs and `"verified": false`
+* `POST /verify-faithfulness` — sentence-level claim verification against cited chunks
+
+```bash
+uvicorn backend.rag_service:app --reload --port 8000
+# OpenAPI docs: http://127.0.0.1:8000/docs
+```
+
+### 2. Structured LLM Client (`backend/v3/llm_client.py`)
+* **Strict JSON Schema Validation:** Validates parsed LLM output using `jsonschema==4.26.0` against explicit schemas (`EXPLAIN_RESPONSE_SCHEMA`, `GROUNDED_CHAT_RESPONSE_SCHEMA`, `FAITHFULNESS_JUDGE_SCHEMA`) with `additionalProperties: false`.
+* **Exponential-Backoff Retry & Telemetry:** Retries transient provider errors, malformed JSON, and schema violations (`max_retries=3`), logging latency and token counts (`prompt_tokens`, `completion_tokens`, `total_tokens`) without logging patient text.
+* **Multi-Provider SDK Adapters:** Supports `openai` (compatible with NVIDIA NIM / OpenAI), `anthropic`, and `gemini` through a unified interface (`anthropic` and `gemini` adapters are unit-tested with mocks).
 
 ---
 
@@ -200,32 +223,30 @@ python scripts/run_retrieval_eval.py --retrievers tfidf,bm25,vector,hybrid --jso
 python -m pytest tests/test_retrieval.py tests/test_rag_pipeline.py -v
 ```
 
-### Preliminary 4-Way Benchmark Results (42 Questions — **All Labels Currently `unverified`**)
+### 4-Way Retrieval Benchmark Results (42 Verified Queries)
 
-Dataset: `tests/eval/retrieval_eval.jsonl` (**32 in-scope**: 12 direct English, 10 paraphrased English, 10 Hinglish; **10 out-of-scope** reported separately). No hyperparameter, stopword, or RRF weight tuning was performed on the evaluation set.
-
-> **Important:** All 42 ground-truth chunk labels are marked `"status": "unverified"` pending human/clinician review. Treat these numbers as preliminary baseline measurements.
+Dataset: `tests/eval/retrieval_eval.jsonl` (**42 reviewed & verified query-to-chunk relevance labels** — **32 in-scope**: 12 direct English, 10 paraphrased English, 10 Hinglish; **10 out-of-scope** reported separately; `para_en_02` scoped to `PCOS-GL-2023-ANDROGEN-01`). No hyperparameter, stopword, or RRF weight tuning was performed on the evaluation set.
 
 #### In-Scope Overall Metrics — Full Corpus (11 chunks, unfiltered)
 | Retriever | N | Recall@1 | Recall@3 | Recall@5 | MRR | nDCG@5 |
 |---|---:|---:|---:|---:|---:|---:|
-| **TF-IDF** (default) | 32 | 0.823 | 0.839 | 0.839 | 0.876 | 0.839 |
-| **BM25Okapi** (untuned) | 32 | 0.823 | 0.839 | 0.885 | 0.880 | 0.860 |
-| **FAISS Vector** (multilingual) | 32 | **0.917** | **0.984** | **1.000** | **0.969** | **0.977** |
-| **Hybrid** (BM25 + Vector RRF) | 32 | 0.854 | 0.932 | 0.990 | 0.923 | 0.933 |
+| **TF-IDF** (default) | 32 | 0.823 | 0.854 | 0.854 | 0.876 | 0.847 |
+| **BM25Okapi** (untuned) | 32 | 0.823 | 0.854 | 0.885 | 0.880 | 0.860 |
+| **FAISS Vector** (multilingual) | 32 | **0.917** | **1.000** | **1.000** | **0.969** | **0.977** |
+| **Hybrid** (BM25 + Vector RRF) | 32 | 0.854 | 0.948 | 0.990 | 0.923 | 0.932 |
 
 Per-category `Recall@1` / `MRR` / `nDCG@5` (`full_corpus`):
 * `direct_en` (N=12): all 4 retrievers scored **`1.000 / 1.000 / 1.000`**
 * `hinglish` (N=10): TF-IDF, BM25, Hybrid **`1.000 / 1.000 / 1.000`** | Vector `0.900 / 0.950 / 0.963`
-* `paraphrased_en` (N=10): TF-IDF `0.433 / 0.602 / 0.486` | BM25 `0.433 / 0.615 / 0.552` | Hybrid `0.533 / 0.753 / 0.784` | Vector **`0.833 / 0.950 / 0.962`**
+* `paraphrased_en` (N=10): TF-IDF `0.433 / 0.602 / 0.510` | BM25 `0.433 / 0.615 / 0.553` | Hybrid `0.533 / 0.753 / 0.782` | Vector **`0.833 / 0.950 / 0.963`**
 
 #### In-Scope Overall Metrics — Tag-Filtered (production tag pools, 1–3 chunks)
 | Retriever | N | Recall@1 | Recall@3 | Recall@5 | MRR | nDCG@5 |
 |---|---:|---:|---:|---:|---:|---:|
-| **TF-IDF** (default) | 32 | 0.885 | 0.984 | 0.984 | 0.953 | 0.958 |
-| **BM25Okapi** (untuned) | 32 | 0.839 | 0.984 | 0.984 | 0.938 | 0.942 |
-| **FAISS Vector** (multilingual) | 32 | **0.917** | 0.984 | 0.984 | **0.969** | **0.969** |
-| **Hybrid** (BM25 + Vector RRF) | 32 | 0.901 | 0.984 | 0.984 | **0.969** | 0.965 |
+| **TF-IDF** (default) | 32 | 0.885 | 1.000 | 1.000 | 0.953 | 0.965 |
+| **BM25Okapi** (untuned) | 32 | 0.854 | 1.000 | 1.000 | 0.938 | 0.954 |
+| **FAISS Vector** (multilingual) | 32 | **0.917** | 1.000 | 1.000 | **0.969** | **0.977** |
+| **Hybrid** (BM25 + Vector RRF) | 32 | **0.917** | 1.000 | 1.000 | **0.969** | **0.977** |
 
 #### Out-of-Scope Behavior (N=10, Reported Separately — No Score Threshold)
 | Mode | Retriever | Empty Result | Non-Zero Top-1 Score |

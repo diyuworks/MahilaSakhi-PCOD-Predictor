@@ -1,0 +1,827 @@
+[
+  {
+    "id": "MD-DEPLOY-S01-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report",
+    "verified": false,
+    "text": "This document details the production deployment architecture, Python runtime configuration, environment variables, Render-specific settings, cold-start handling, and security guardrails for MahilaSakhi. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S02-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 1. Python Version & Dependency Mismatch Analysis (D1) > The Current Mismatch",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 1. Python Version & Dependency Mismatch Analysis (D1) > The Current Mismatch",
+    "verified": false,
+    "text": "An audit of the repository identified three conflicting configuration surfaces: Surface File Python Version Requirements Source --- --- --- --- Root Directory runtime.txt python-3.10.13 requirements.txt (83 pkgs, legacy freeze) Backend Directory backend/runtime.txt python-3.11.9 backend/requirements.txt (13 clean pkgs) GitHub Actions CI .github/workflows/ci.yml python-3.10 backend/requirements.txt Local Dev Env .venv/ Python 3.11.x Active venv",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S03-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 1. Python Version & Dependency Mismatch Analysis (D1) > Critical Dependency Gap in Root `requirements.txt`",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 1. Python Version & Dependency Mismatch Analysis (D1) > Critical Dependency Gap in Root `requirements.txt`",
+    "verified": false,
+    "text": "- Root requirements.txt was generated from a previous training environment freeze containing heavy ML tooling (e.g. tensorboard , keras , ipykernel ). - Danger : Root requirements.txt is missing essential v3 runtime packages : openai , pydantic , reportlab , and flask-limiter . - If a deployment platform (like Render or Heroku) is configured with Root Directory = . , it installs the root requirements.txt , which will fail on startup when importing from v3 import api or openai . - Conversely, backend/requirements.txt contains the exact minimal set of runtime dependencies:",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S04-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 1. Python Version & Dependency Mismatch Analysis (D1) > Recommendation: Align on Python 3.10.13 or 3.11.9",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 1. Python Version & Dependency Mismatch Analysis (D1) > Recommendation: Align on Python 3.10.13 or 3.11.9",
+    "verified": false,
+    "text": "1. Option A (Recommended for Strict CI Parity — Python 3.10.13) : - Match GitHub Actions CI ( 3.10 ) and root runtime.txt ( python-3.10.13 ). - Every pinned dependency (scikit-learn 1.3+, pandas, numpy, reportlab 4.0+) has precompiled manylinux wheels for 3.10. - Update backend/runtime.txt to python-3.10.13 . 2. Option B (Recommended for Speed — Python 3.11.9) : - Python 3.11 provides a 10–25% faster interpreter speed for JSON serialization, rule evaluation, and regex execution. - Update .github/workflows/ci.yml to python-version: \"3.11\" and root runtime.txt to python-3.11.9 .",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S05-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 1. Python Version & Dependency Mismatch Analysis (D1) > Required Operational Confirmation (Prompting User)",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 1. Python Version & Dependency Mismatch Analysis (D1) > Required Operational Confirmation (Prompting User)",
+    "verified": false,
+    "text": "QUESTION FOR USER : Which Render \"Root Directory\" is configured for your web service? - If Root Directory is . (empty/root): The build command must be pip install -r backend/requirements.txt and start command gunicorn backend.app:app . - If Root Directory is backend : The service will look for ../model/ relative to backend/ . Because Render does not clone directories outside the specified root in isolated builds, the model files in model/ must be accessible. For this reason, keeping Root Directory as . is strongly recommended. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S06-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Service Settings on Render",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Service Settings on Render",
+    "verified": false,
+    "text": "- Environment : Python 3 - Root Directory : . (Repository root) - Build Command : - Start Command :",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S07-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Required Environment Variables",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Required Environment Variables",
+    "verified": false,
+    "text": "Configure the following in the Render Dashboard ( Environment tab): Variable Required? Example / Default Description --- --- --- --- NVIDIA API KEY Optional (Fallback available) nvapi-... API key for NVIDIA NIM API ( meta/llama-3.1-70b-instruct ). If omitted, deterministic rule-based grounding is used. LLM MODEL Optional meta/llama-3.1-70b-instruct NVIDIA NIM model identifier. ALLOWED ORIGIN Required in Prod https://mahilasakhi.vercel.app Comma-separated whitelist of allowed frontend origins for CORS. Wildcard is disabled when FLASK ENV=production . FLASK ENV Required in Prod production Enforces production mode, disallowing debug endpoints and wildcard CORS. PORT Auto-provided 10000 Injected automatically by Render.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S08-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Model Artifacts Checklist",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Model Artifacts Checklist",
+    "verified": false,
+    "text": "Verify that the model/ directory contains all required binary models and feature lists: - model/pcod clinical v3.pkl (Active clinical model) - model/pcod features v3.pkl (Active feature order) - model/pcod model v2.pkl (Fallback model) - model/pcod features v2.pkl (Fallback feature order) - model/thyroid model v1.pkl (Thyroid risk model) - model/thyroid features v1.pkl (Thyroid features) - model/thyroid defaults v1.pkl (Thyroid default values)",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S09-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Health Check Endpoints",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Health Check Endpoints",
+    "verified": false,
+    "text": "MahilaSakhi provides two liveness and readiness probe routes: - GET /health - GET /v3/health Both return HTTP 200 OK with no sensitive data or credentials: Configure Render's Health Check Path to /health .",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S10-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Rate-Limiter Storage Note",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 2. Render Backend Deployment Specifications (D2) > Rate-Limiter Storage Note",
+    "verified": false,
+    "text": "- The rate limiter ( Flask-Limiter ) currently uses default in-memory storage ( memory:// ). - In a multi-worker Gunicorn setup, each worker maintains its own in-memory counter, and limits reset upon dyno restarts. - For single-instance free or starter tiers , in-memory rate limiting is lightweight, zero-cost, and completely sufficient. - For scaled multi-instance production , set RATELIMIT STORAGE URI=redis://... to share state across instances. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S11-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 3. Frontend Cold-Start & Resilience Handling (D3) > Render Free-Tier Cold Starts",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 3. Frontend Cold-Start & Resilience Handling (D3) > Render Free-Tier Cold Starts",
+    "verified": false,
+    "text": "On the Render free tier, web services spin down after 15 minutes of inactivity. The initial incoming request incurs a 30–45 second cold start while the container spins up and loads Scikit-Learn models.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S12-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 3. Frontend Cold-Start & Resilience Handling (D3) > Frontend Mitigations Implemented:",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 3. Frontend Cold-Start & Resilience Handling (D3) > Frontend Mitigations Implemented:",
+    "verified": false,
+    "text": "1. Exponential Backoff & Retries ( fetchWithRetry ) : - frontend/src/api/v3.js wraps all API calls ( assessProfile , sendChatMessage , deleteUserData , downloadVisitPrepPdf ). - Automatically catches HTTP 502/503/504 gateway responses and fetch connection drops during spin-up. - Retries up to 3 times with progressive backoff (1.5s, 3s, 6s). 2. Bilingual Cold-Start Wake-up Banner : - When a cold start is detected, setServerWakingListener triggers a friendly dismissible banner: - English : \"Server is waking up (Render free tier may take up to 30–40 seconds). Please hold on...\" - Hindi : \"सर्वर सक्रिय हो रहा है (रेंडर फ़्री टियर में 30-40 सेकंड लग सकते हैं)। कृपया प्रतीक्षा करें...\" - Gujarati : \"સર્વર શરૂ થઈ રહ્યું છે (રેન્ડર ફ્રી ટાયરમાં 30-40 સેકન્ડ લાગી શકે છે). કૃપા કરીને રાહ જુઓ...\" 3. Frontend Production Target : - Configured in frontend/.env.production : ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-DEPLOY-S13-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "DEPLOY.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Deployment Guide & Readiness Report > 4. Security & CI Audit Guardrails (D4) > Automated Secrets & Environmental Audit in CI",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Deployment Guide & Readiness Report > 4. Security & CI Audit Guardrails (D4) > Automated Secrets & Environmental Audit in CI",
+    "verified": false,
+    "text": "GitHub Actions ( .github/workflows/ci.yml ) enforces strict automated checks: 1. Zero .env File Tracking : 2. Zero API Key Leaks : 3. Automated Chat Eval & Privacy Suite : - python -m pytest tests -v (includes tests/test privacy.py and tests/test health.py ) - python scripts/run chat eval.py (verifies all 86 chat routing cases) - npm test -- --watchAll=false (verifies all 23 React unit & voice tests) - npm run build (verifies production compilation)",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S01-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > Overview",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > Overview",
+    "verified": false,
+    "text": "MahilaSakhi's Chat v2 replaces legacy free-form conversational chatbots with a safe, grounded, context-aware care-navigation chatbot. It is designed around the core tenet that an AI assistant in women's health must never diagnose, never prescribe medications or dosages, and never fabricate clinical guidance . ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S02-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline",
+    "verified": false,
+    "text": "Every user message (typed text or future voice transcripts) is processed strictly through five sequential layers:",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S03-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 1. Safety Check First (`backend/v3/safety.py`)",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 1. Safety Check First (`backend/v3/safety.py`)",
+    "verified": false,
+    "text": "- Why it exists : Crisis, dose, and diagnosis queries require immediate, deterministic redirection without relying on probabilistic LLM responses or prompt engineering. - Crisis phrases : English, romanised Hinglish, and Devanagari Hindi phrases immediately trigger support information with India's national mental health helpline Tele-MANAS (14416, 24x7, free) and emergency 112 . - Clinical refusal : Dose inquiries (e.g. \\bmg\\b , kitni goli , how much to take , prescribe ) and diagnosis questions ( do I have PCOS , kya mujhe pcos hai ) are blocked before touching any LLM. - Word boundary safety : All filters enforce word boundaries \\b to avoid false triggers on innocent words (e.g. images , username , attestation ).",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S04-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 2. Server Recomputation (`backend/v3/chat.py`)",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 2. Server Recomputation (`backend/v3/chat.py`)",
+    "verified": false,
+    "text": "- Why it exists : Client applications are untrusted execution environments. An adversary or client-side bug could pass arbitrary context strings to bypass clinical safeguards. - Rule : The client submits { message, profile, lang, history } . The server calls assess profile(profile) directly to establish ground truth. - Context gate preservation : Women with a hysterectomy ( uterus: \"no\" ) never receive menstrual or period content, regardless of what is typed in message or injected into history .",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S05-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 3. Structured Deterministic Answers",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 3. Structured Deterministic Answers",
+    "verified": false,
+    "text": "- Why it exists : The majority of care-navigation needs (understanding priorities, preparing questions for a doctor, knowing what tests to ask about, knowing which specialist to consult, lifestyle tracking habits) are already structured with clinical rigor in the Care Map pathways. - No LLM latency or hallucination : Deterministic replies format pathway data directly in the user's preferred language (English, Hindi, or Hinglish).",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S06-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 4. Grounded LLM Generation",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 4. Grounded LLM Generation",
+    "verified": false,
+    "text": "- Why it exists : Provides natural-language explanations for nuanced questions while strictly bounding generated content to verified guideline evidence. - Contract : - LLM receives only retrieved verified chunks and high-level assessment tiers. - LLM must reply with JSON: {\"answer\": str, \"cites\": [chunk ids]} . - The server verifies that all cited IDs belong to the retrieved set. - Prohibited medical terms, diagnoses (\"you have PCOS\"), doses, and answers exceeding length limits are rejected.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S07-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 5. Validated Fallback",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > The 5-Step Execution Pipeline > 5. Validated Fallback",
+    "verified": false,
+    "text": "- Why it exists : An honest assistant admits when it does not know. If chunks are unverified (draft mode) or the LLM output violates safety policies, the assistant provides a warm, honest fallback with questions to take to a healthcare provider. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S08-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > Privacy Architecture & Zero-Persistence Design",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > Privacy Architecture & Zero-Persistence Design",
+    "verified": false,
+    "text": "1. Zero Raw Text Logging : Message text, transcripts, and profile contents are never persisted to disk or server log files. 2. Telemetry Only : Server logs record only metadata: route ( safety , deterministic , grounded , fallback ), classified intent, response latency, and HTTP status code. 3. In-Memory Sessions : Profiles live in React state and in-memory request lifecycles only ( TODO(legal review) for DPDP Act 2023 formal certification; see privacy.md). ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S09-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > Abuse Protection & Rate Limiting",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > Abuse Protection & Rate Limiting",
+    "verified": false,
+    "text": "- IP Rate Limiting : Managed via Flask-Limiter with in-memory storage ( 30 requests/minute on /chat , 10 requests/minute on /v3/assess ). - Body Size Cap : Flask configured with MAX CONTENT LENGTH = 20 1024 (20 KB), rejecting oversized requests with HTTP 413. - Length Caps : Messages are capped to 500 characters. History arrays are truncated to the last 6 turns of at most 300 characters each. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-CHAT-DESIGN-S10-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "chat_design.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > Known Limitations & Clinical Roadmap",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Chat v2 Architecture & Clinical Safety Design > Known Limitations & Clinical Roadmap",
+    "verified": false,
+    "text": "1. Phrase Lists : Safety and intent patterns cover over 120 phrases across English, Hinglish, and Hindi. Ongoing review by native speakers of regional dialects and licensed clinicians is required before high-scale deployment. 2. Guideline Chunk Verification : Knowledge base chunks in backend/knowledge/chunks.json currently default to verified: false . Only a credentialed medical reviewer may set verified: true . Until verified, exploratory free-text answers consistently route to the clinician visit fallback.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-MODEL-CARD-S01-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "model_card.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Overview",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Overview",
+    "verified": false,
+    "text": "- Model Name: pcod clinical v3.pkl - Architecture: Scikit-Learn Pipeline ( SimpleImputer(strategy=\"median\") + RandomForestClassifier(300 trees, class weight=\"balanced\") ) wrapped with CalibratedClassifierCV(method=\"sigmoid\", cv=5) - Version: 3.0.0 - Task: Binary clinical resemblance classification (Resembles PCOS-positive clinical records: 1, Negative: 0) - Input Modality: 14 structured clinical features, strictly requiring bilateral pelvic ultrasound follicle counts ( Follicle No. (L) and Follicle No. (R) ) ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-MODEL-CARD-S02-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "model_card.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Dataset & Provenance",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Dataset & Provenance",
+    "verified": false,
+    "text": "- Source: Clinical dataset of female patients collected from ten hospitals across Kerala, India - Total Samples: 541 patients - Class Balance: - PCOS Positive ($y=1$): 177 cases (32.7%) - PCOS Negative ($y=0$): 364 cases (67.3%) - Preprocessing: Median imputation encapsulated strictly inside cross-validation folds to prevent out-of-fold data leakage. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-MODEL-CARD-S03-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "model_card.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Limitations & Ablation Study",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Limitations & Ablation Study",
+    "verified": false,
+    "text": "Early versions of this app and academic literature on this dataset frequently quoted an uncalibrated 98% accuracy figure. However, this metric was not reproduced under stratified CV (~89% accuracy), cause not established .",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-MODEL-CARD-S04-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "model_card.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Limitations & Ablation Study > 14-Feature Production Model vs. 41-Feature Ablation Analysis",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Limitations & Ablation Study > 14-Feature Production Model vs. 41-Feature Ablation Analysis",
+    "verified": false,
+    "text": "To systematically evaluate data leakage and the relative contribution of ultrasound vs. symptoms, we executed an ablation study across the entire 41-feature raw dataset ( ml/ablation.py ): Feature Subset Number of Features ROC-AUC Accuracy Precision Recall (Sensitivity) --- --- --- --- --- --- Full Clinical Set (Ultrasound + Labs + Symptoms) 41 0.962 89.1% 0.910 0.740 No Ultrasound (Labs + Symptoms only) 36 0.886 81.9% 0.800 0.593 No Ultrasound & No Labs (Questionnaire only) 25 0.885 81.7% 0.791 0.605 Symptoms Only (11 Basic History questions) 11 0.891 83.4% 0.781 0.689 Note on Feature Architecture: While the exploratory ablation analysis evaluated the full 41-feature dataset, the deployable clinical model ( pcod clinical v3.pkl ) uses a curated 14-feature clinical subset (ultrasound follicle counts L/R, weight/BMI, cycle length, skin/hair markers, and key endocrine markers: AMH, FSH, LH, TSH) to ensure diagnostic realism and clinical accessibility.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-MODEL-CARD-S05-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "model_card.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Limitations & Ablation Study > Critical Caveat on Symptoms-Only AUC",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Limitations & Ablation Study > Critical Caveat on Symptoms-Only AUC",
+    "verified": false,
+    "text": "In the ablation table, the symptoms-only AUC (~0.891) appears comparable to the no-ultrasound AUC (~0.886). This is an artifact specific to this retrospective hospital dataset and is NOT evidence of real-world diagnostic performance. In a hospital-based cohort where all patients were already referred for clinical evaluation, symptoms may correlate unusually strongly with positive diagnosis due to referral filter bias. In unselected real-world or primary care populations, symptom-only screening has significantly lower specificity and cannot reliably distinguish PCOS from other endocrine conditions without clinical and pelvic ultrasound examination.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-MODEL-CARD-S06-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "model_card.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Limitations & Ablation Study > Key Clinical Insights:",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Model Limitations & Ablation Study > Key Clinical Insights:",
+    "verified": false,
+    "text": "1. Ultrasound Contribution: Removing pelvic ultrasound drops true sensitivity/recall from 74.0% to 59.3%. Pelvic ultrasound follicle count is a foundational diagnostic pillar under the Rotterdam Criteria, not a questionnaire proxy. 2. Honesty Principle: Without confirmed ultrasound findings, a binary machine learning model cannot reliably rule in or rule out PCOS. MahilaSakhi v3 explicitly refuses to output a prediction percentage when ultrasound follicle inputs are absent, routing the user to the holistic Care Map instead. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-MODEL-CARD-S07-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "model_card.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Calibrated Performance Metrics (5-Fold Stratified Cross-Validation)",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Calibrated Performance Metrics (5-Fold Stratified Cross-Validation)",
+    "verified": false,
+    "text": "The 14-feature production model incorporates Platt/Sigmoid probability calibration inside nested 5-fold stratified cross-validation: Evaluation Metric Score (Out-of-Fold) --- --- ROC-AUC (Calibrated) 0.9593 Accuracy 90.2% Precision 87.35% Recall (Sensitivity) 81.92% F1-Score 84.55% Brier Score (Calibrated) 0.0735 (vs. 0.0811 uncalibrated) A calibration reliability diagram is generated and preserved at docs/calibration plot.png demonstrating tight alignment between predicted probability bins and observed prevalence. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-MODEL-CARD-S08-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "model_card.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Ethical Considerations & Intended Use > Intended Use",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Ethical Considerations & Intended Use > Intended Use",
+    "verified": false,
+    "text": "- Educational care-navigation support to prepare patients for clinical discussions. - Secondary clinical pattern reflection when official lab reports and pelvic ultrasound scans are provided.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-MODEL-CARD-S09-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "model_card.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Ethical Considerations & Intended Use > Out-of-Scope & Prohibited Use",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 Clinical Model Card: Random Forest PCOS Classifier > Ethical Considerations & Intended Use > Out-of-Scope & Prohibited Use",
+    "verified": false,
+    "text": "- Not a Medical Diagnosis: The model outputs an assessment indicating resemblance to positive records in a clinical dataset. It does not establish a diagnosis. - Home Diagnostic Self-Reliance: Under no circumstances should users rely on this model in place of an obstetrician/gynecologist or endocrinologist visit. - Geographic Generalizability Warning: The dataset was collected from ten hospitals across Kerala, India. Thresholds and phenotypic presentations may vary across diverse ethnicities and age brackets.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S01-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow",
+    "verified": false,
+    "text": "Status: Verifiable Technical Privacy Guarantees Regulatory Note: TODO(legal review) — Pending formal legal review for India Digital Personal Data Protection (DPDP) Act 2023 certification. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S02-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow > 1. Core Privacy Philosophy: Zero Persistent Health Storage",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow > 1. Core Privacy Philosophy: Zero Persistent Health Storage",
+    "verified": false,
+    "text": "MahilaSakhi operates on a strict zero-persistence design for sensitive health information. We do not store, sell, or retain user profiles, symptom scores, or chat queries on our servers. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S03-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow > 2. Exactly What Is Collected",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow > 2. Exactly What Is Collected",
+    "verified": false,
+    "text": "During an assessment and chat session, users may provide the following health parameters: 1. Demographics & Anatomical Context: - Age (years) - Reproductive context: Uterus presence (or hysterectomy), ovary status (intact, unilateral, or bilateral removal), menopause status. - Reproductive goal: Pregnancy planning, symptom relief, cycle tracking, or long-term health navigation. 2. Symptom Severities & Daily Life Impact: - Menstrual pattern (cycle length, months since last period). - Androgen excess signs: Facial/body hair (mFG criteria), acne severity, scalp hair thinning. - Daily life impact ratings (0 to 3 scale: none , a little , quite a bit , a lot ). 3. Metabolic Markers: - Height (cm), weight (kg), calculated BMI (with Asian-specific risk thresholds). - Waist circumference (cm). - Family history of type 2 diabetes. 4. Mental Wellbeing & Sleep (Optional): - PHQ-9 depression screening responses (items 1–9). - GAD-7 anxiety screening responses (items 1–7). - Sleep disturbance rating (0–4 scale). 5. Clinical Red Flags: - Sudden severe pelvic pain,",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S03-C02",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow > 2. Exactly What Is Collected",
+    "chunk_index": 2,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow > 2. Exactly What Is Collected",
+    "verified": false,
+    "text": "(Optional): - PHQ-9 depression screening responses (items 1–9). - GAD-7 anxiety screening responses (items 1–7). - Sleep disturbance rating (0–4 scale). 5. Clinical Red Flags: - Sudden severe pelvic pain, soaking-through bleeding, postmenopausal bleeding, rapid virilization. 6. Free-Text Queries: - Questions entered into the Sakhi AI Chatbot. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S04-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow > 3. Data Flow: Where Data Goes > A. User's Browser (Client-Side)",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow > 3. Data Flow: Where Data Goes > A. User's Browser (Client-Side)",
+    "verified": false,
+    "text": "- All questionnaire responses and chat conversations exist exclusively in volatile React component state memory . - No health data is saved to localStorage , sessionStorage , or IndexedDB. - Refreshing the browser or clicking the \"Delete My Data\" button permanently clears all questionnaire data from browser memory.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S05-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow > 3. Data Flow: Where Data Goes > B. MahilaSakhi Backend Server",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow > 3. Data Flow: Where Data Goes > B. MahilaSakhi Backend Server",
+    "verified": false,
+    "text": "- Requests sent to /v3/assess , /v3/visit-prep-pdf , and /chat are received over HTTPS. - Data is processed in-memory (RAM) strictly for the duration of the request calculation (scoring domain priorities, applying rule gates, generating PDF bytes, or selecting response pathways). - No Database Persistence: The backend has no database connections, no SQLite files, and no persistent database models. - No Server Disk Writing: No profile JSON files, user records, or conversation transcripts are written to the server filesystem. - No Request Body Logging: Server access logs and application loggers never record user messages, profile inputs, or symptoms. - Chat Telemetry: /chat logs strictly minimal operational metadata:",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S06-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow > 3. Data Flow: Where Data Goes > C. NVIDIA API (Grounded LLM Route Only)",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow > 3. Data Flow: Where Data Goes > C. NVIDIA API (Grounded LLM Route Only)",
+    "verified": false,
+    "text": "- The external LLM API ( https://integrate.api.nvidia.com/v1 ) is invoked only when a question requires grounded explanation and primary guideline chunks exist. - What is sent: 1. The user's question string. 2. Short rolling conversation history (up to 6 message turns). 3. Domain priority tiers (e.g. androgen: focus now ). 4. Matched guideline excerpt text ( chunks.json ). - What is NEVER sent: - Personal health profiles (age, height, weight, PHQ-9/GAD-7 responses, ultrasound records, or medical history). ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S07-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow > 4. What Is NOT Stored",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow > 4. What Is NOT Stored",
+    "verified": false,
+    "text": "- ❌ No persistent user accounts or passwords. - ❌ No database tables or datastores. - ❌ No persistent health logs or chat query logs. - ❌ No third-party analytics trackers, advertisement cookies, or tracking pixels. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S08-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow > 5. User Data Deletion",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow > 5. User Data Deletion",
+    "verified": false,
+    "text": "- Clicking \"Delete My Data\" triggers /v3/delete (which returns confirmation) and immediately flushes the client React state back to initial empty objects. ---",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-PRIVACY-S09-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "privacy.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi Privacy Architecture & Data Flow > 6. Compliance & Legal Verification",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi Privacy Architecture & Data Flow > 6. Compliance & Legal Verification",
+    "verified": false,
+    "text": "- TODO(legal review) : A formal review by legal counsel specializing in Indian digital health and privacy law is required to certify comprehensive compliance with the Digital Personal Data Protection Act, 2023 (DPDP Act 2023) and relevant Telemedicine Practice Guidelines.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S01-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > STEP 0: PROJECT STATE (read first)",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > STEP 0: PROJECT STATE (read first)",
+    "verified": false,
+    "text": "This repo already has the v3 starter merged in ( backend/v3/ , backend/knowledge/ , ml/ , tests/ ) and the model/ folder. WP1 (backend wiring) is already DONE : v3 blueprint registered, /predict uses predict clinical , /chat requires v3 context and runs at temperature 0.2. Do not redo it. Verify instead: 1. pip install -r backend/requirements.txt then python -m pytest tests -q . All 18 tests must pass before you continue. If anything fails, fix that first and tell me. 2. Skim backend/app.py , backend/v3/ , and frontend/src/App.js (still the OLD single-form UI; the frontend work is WP2/WP3). 3. Never commit or read node modules/ , frontend/build/ , pycache / , .pytest cache/ , .bak , or the stray nested mahilasakhi/ copy if it exists. Run npm install yourself. API keys only from env vars ( NVIDIA API KEY ). 4. START AT WP2 (onboarding wizard), then continue in order. WP1 extras ( /v3/delete , pydantic validation) already exist;",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S01-C02",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > STEP 0: PROJECT STATE (read first)",
+    "chunk_index": 2,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > STEP 0: PROJECT STATE (read first)",
+    "verified": false,
+    "text": "API keys only from env vars ( NVIDIA API KEY ). 4. START AT WP2 (onboarding wizard), then continue in order. WP1 extras ( /v3/delete , pydantic validation) already exist; just confirm they work and that /screen skips screen menopause when the context gate says cycle tracking is not applicable (fix it only if it doesn't).",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S02-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > HOW TO WORK",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > HOW TO WORK",
+    "verified": false,
+    "text": "- Work package by package (WP1 - WP7). After EACH package: run tests, then post a short summary (what changed, files touched, tests run, open TODOs) and WAIT for my \"continue\" before starting the next one. - Make small commits with clear messages. Don't refactor unrelated code. - If a requirement is ambiguous or clinically uncertain, ask me or leave a clearly marked TODO(clinician) ; don't guess. - You may draft content for backend/knowledge/chunks.json from real sources, but ONLY a human sets \"verified\": true . You must never set verified to true yourself. --- You are working in an existing repo: backend/ (Flask: app.py , rule engine.py ), frontend/ (React, src/App.js ), dataset/PCOS data without infertility.xlsx , and model/ .pkl (RF PCOS model, thyroid model). A starter v3 engine already exists in backend/v3/ with tests in tests/test personas.py and ml/ablation.py . Read all of it first. Do NOT rewrite it from scratch; extend it.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S03-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Product definition",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Product definition",
+    "verified": false,
+    "text": "Not a diagnosis app, period tracker, diet app, or generic chatbot. It answers: \"Given MY symptoms, reproductive context, health info, goals and concerns, what should I focus on next?\" Pipeline: onboarding context gate - multidimensional profile (severity + impact) - domain scoring - priority engine - care pathway (clinician type, tests to ask about, questions for doctor, monitoring) - guideline retrieval - LLM explanation only .",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S04-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Hard rules (never violate)",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Hard rules (never violate)",
+    "verified": false,
+    "text": "1. The LLM never diagnoses, prescribes, names medicines/doses, or invents medical facts. It may only rephrase the structured result + retrieved VERIFIED chunks from backend/knowledge/chunks.json , citing chunk ids. If there is no verified evidence or the output fails validation, fall back to the deterministic template (already implemented). 2. Do NOT fabricate guideline text, citations, or clinical thresholds. Leave TODO / verified:false where you cannot verify. Fill chunks.json only with text you can fetch from the real source (International Evidence-based Guideline for PCOS 2023, Teede et al.) and mark locator precisely. A human will flip verified to true. 3. Context gate comes first. If uterus = no or user is postmenopausal, never show period-tracking UI/advice. If uterus = no, ask ovary status. Both ovaries removed = surgical-menopause pathway. Absence of a period must never imply menopause (see persona tests). 4. New or rapidly worsening androgen symptoms (especially post-menopause) = recommend medical evaluation; never attribute to PCOS. 5. Validated instruments only",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S04-C02",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Hard rules (never violate)",
+    "chunk_index": 2,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Hard rules (never violate)",
+    "verified": false,
+    "text": "a period must never imply menopause (see persona tests). 4. New or rapidly worsening androgen symptoms (especially post-menopause) = recommend medical evaluation; never attribute to PCOS. 5. Validated instruments only (PHQ-9, GAD-7, optional ISI/Ferriman-Gallwey). Cite them. If PHQ-9 item 9 0, show the safety message immediately (India: Tele-MANAS 14416). Never invent scales. 6. Remove silent mean-imputation from legacy /predict . Use backend/v3/clinical mode.py : the RF runs only when ultrasound inputs exist, and is described as \"resembles PCOS-positive records in a clinical dataset\", never as a diagnosis. 7. Health data is sensitive (India DPDP Act 2023): explicit consent screen, no logging of raw health inputs, no third-party analytics, API keys only from env vars, \"delete my data\" endpoint. 8. All npm / pip additions must be listed in requirements.txt / package.json .",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S05-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "verified": false,
+    "text": "WP1 Backend wiring. Register v3.api.bp in app.py ; set v3.api. llm client = client (existing NVIDIA/OpenAI client). Replace the body of legacy /predict to call predict clinical . Fix screen menopause in /screen so it is skipped when the context gate says cycle tracking is not applicable. Lower the legacy chat temperature to 0.2 and make /chat require context from the v3 result; refuse dose/diagnosis questions with a redirect to a clinician. Add /v3/delete (user data removal) and request validation (pydantic) returning 400 with clear errors. WP2 Onboarding wizard (React). Step 1 consent. Step 2 context gate with branching: Uterus (Yes/No/Not sure) - if No: Ovaries (Both/One/Neither/Not sure) - menopause status (none/perimenopause/natural/surgical, age at menopause) - hormonal contraception, HRT, pregnancy/postpartum - reproductive goal (not interested/later/trying/fertility concerns/ prefer not to say). Show the exact banner text from context.notes . Step 3 symptom severity cards using the scales in config.py plus \"How much does this affect your daily life or confidence?\" (4",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S05-C02",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "chunk_index": 2,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "verified": false,
+    "text": "Show the exact banner text from context.notes . Step 3 symptom severity cards using the scales in config.py plus \"How much does this affect your daily life or confidence?\" (4 options) per symptom. Step 4 metabolic (height/weight - BMI, waist optional, family history, existing labs optional). Step 5 wellbeing (PHQ-9, GAD-7 as optional modules, sleep). Step 6 \"What bothers you the most right now?\" (the options in CONCERN TO DOMAIN ). Only show menstrual questions when cycle tracking is applicable/unreliable. Mobile-first, plain language, English + Hindi toggle. WP3 \"My PCOS Care Map\" dashboard. Domain cards (Hormonal/Androgen, Menstrual (only if applicable), Metabolic, Fertility (only if applicable), Mental wellbeing, Sleep, Menopause/Bone/Cardiovascular (only if applicable)) ranked by priority with tier chips (Focus now / Monitor / Maintain). Each card: why it is ranked here (list the inputs that drove it), who to see, tests to ask about, questions for your doctor, what to monitor. Red-flag banner at top (urgency today / this week",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S05-C03",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "chunk_index": 3,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "verified": false,
+    "text": "here (list the inputs that drove it), who to see, tests to ask about, questions for your doctor, what to monitor. Red-flag banner at top (urgency today / this week / 4-6 weeks). Chart.js radar or bars for severity. Footer disclaimer. \"Not applicable to you\" section explaining hidden domains kindly. WP4 Visit-prep PDF. One-page export (server-side, reportlab or weasyprint): profile summary, severity timeline, top 3 focus areas, questions to ask, tests to discuss, red flags, disclaimer, generated date. WP5 Knowledge base + grounded explanations. Build chunks.json from the real 2023 guideline (and Rotterdam criteria, Ferriman-Gallwey, PHQ-9, GAD-7 originals) with exact locators. Add scripts/verify chunks.py that prints each chunk next to its source URL for human verification. Keep retrieval filtered by domain tags. Add a faithfulness check: every claim in LLM output must cite an id present in the retrieved set (already enforced in explain.py ; add tests). WP6 ML honesty + evaluation. Run ml/ablation.py and put the results table in",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S05-C04",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "chunk_index": 4,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "verified": false,
+    "text": "output must cite an id present in the retrieved set (already enforced in explain.py ; add tests). WP6 ML honesty + evaluation. Run ml/ablation.py and put the results table in README under \"Model limitations\". Retrain the RF as a clinical-mode model inside an sklearn Pipeline (median imputer inside CV), stratified CV, calibrated probabilities (isotonic/Platt), report AUC/precision/recall/Brier + calibration plot, save as model/pcod clinical v3.pkl . Never quote the old 98% figure. Save results to docs/model card.md (data source, size 541/177 positive, single-source limitations, intended use, out-of-scope use). WP7 Tests & CI. Keep all 11 persona tests passing. Add at least 25 more personas (hysterectomy + one ovary, perimenopause on HRT, trying to conceive, lean PCOS with severe acne, postpartum, prefer-not-to-say goals, etc.) each with expected domains and urgency written BEFORE implementation. Add API tests, LLM red-team tests (asks for drug dose, asks \"do I have PCOS?\", prompt injection in free text) that must return the template/redirect. GitHub Actions: pytest +",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S05-C05",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "chunk_index": 5,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Work packages (do in order, commit after each, keep all tests green)",
+    "verified": false,
+    "text": "implementation. Add API tests, LLM red-team tests (asks for drug dose, asks \"do I have PCOS?\", prompt injection in free text) that must return the template/redirect. GitHub Actions: pytest + npm test + lint.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-01-MAIN-AGENT-PROMPT-S06-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "01-main-agent-prompt.md",
+    "source_type": "markdown",
+    "heading": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Definition of done",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "TASK FOR AGENT: Upgrade MahilaSakhi into a context-aware PCOS care-navigation product (v3) > Definition of done",
+    "verified": false,
+    "text": "- pytest green; npm run build green; app runs end to end: onboarding - care map - PDF. - Hysterectomy persona never sees period questions/advice; postmenopausal rapid-androgen persona gets the \"see a clinician, don't assume PCOS\" flag; no screen anywhere shows a bare PCOS YES/NO. - README with architecture diagram, safety design, limitations, and how to verify knowledge chunks. - Final summary listing every assumption, every TODO needing human/clinician verification, and any rule you were unsure about.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  },
+  {
+    "id": "MD-README-V3-STARTER-S01-C01",
+    "tags": [
+      "docs"
+    ],
+    "source": "README_v3_starter.md",
+    "source_type": "markdown",
+    "heading": "MahilaSakhi v3 starter pack",
+    "chunk_index": 1,
+    "url": "",
+    "locator": "MahilaSakhi v3 starter pack",
+    "verified": false,
+    "text": "Drop backend/v3/ , backend/knowledge/ , ml/ , tests/ into your repo root (merge with existing backend/ ). Give AGENT PROMPT.md to the Antigravity agent as the task. Run tests: pip install pytest flask scikit-learn pandas openpyxl && python -m pytest tests -q Run ablation: python ml/ablation.py dataset/PCOS data without infertility.xlsx Wire into app.py (3 lines): Try it: POST /v3/assess with sample request.json . IMPORTANT: clinical thresholds (config.py), pathways (pathways.py) and knowledge chunks need clinician/source verification before real users.",
+    "review_status": "UNVERIFIED: ingested from Markdown; requires clinician review"
+  }
+]

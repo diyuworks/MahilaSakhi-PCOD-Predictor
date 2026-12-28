@@ -42,3 +42,19 @@ EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 # Standard untuned Reciprocal Rank Fusion constant (Cormack et al., 2009).
 RRF_K = 60
+
+# Abstention thresholds calibrated ONLY on the disjoint 24-query dev set
+# (`tests/eval/abstention_dev.jsonl`), never on `tests/eval/retrieval_eval.jsonl`.
+# Default retrieval keeps min_score=None unless caller opts into abstention.
+ABSTENTION_THRESHOLDS_11 = {
+    "tfidf": 0.0908,
+    "bm25": 4.2995,
+    "vector": 0.3716,
+    "hybrid": 0.0324,
+}
+ABSTENTION_THRESHOLDS_66 = {
+    "tfidf": 0.1308,
+    "bm25": 10.0485,
+    "vector": 0.4794,
+    "hybrid": 0.0324,
+}

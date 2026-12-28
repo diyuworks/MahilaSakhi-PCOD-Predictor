@@ -234,6 +234,7 @@ def main() -> int:
         help="Comma-separated retriever list (default: tfidf,bm25,vector,hybrid)",
     )
     parser.add_argument("--k-oos", type=int, default=3, help="Number of results to display for OOS queries")
+    parser.add_argument("--extra-chunks", help="Optional JSON file of extra distractor chunks to expand corpus")
     parser.add_argument("--json-out", help="Optional path to write full JSON evaluation report")
     args = parser.parse_args()
 
@@ -246,6 +247,9 @@ def main() -> int:
         eval_cases = [json.loads(line) for line in f if line.strip()]
 
     chunks = load_chunks(only_verified=False)
+    if args.extra_chunks:
+        with open(args.extra_chunks, "r", encoding="utf-8") as f:
+            chunks = chunks + json.load(f)
     results = evaluate(eval_cases, chunks, retrievers=retrievers, tag_filtered=args.tag_filtered, k_oos=args.k_oos)
     print_report(results)
 

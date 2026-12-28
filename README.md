@@ -157,7 +157,7 @@ cd MahilaSakhi-PCOD-Predictor
 
 ### 2️⃣ Run Tests
 ```bash
-# Backend pytest suite (255 tests; optional RAG/FastAPI tests use importorskip when extras are absent)
+# Backend pytest suite (259 tests; optional RAG/FastAPI/Qdrant tests use importorskip when extras are absent)
 python -m pytest tests -v
 
 # Chat v2 golden eval suite (86 cases)
@@ -201,6 +201,7 @@ MahilaSakhi supports four config-selectable retrievers over `backend/knowledge/c
 * **`tfidf` (default):** `scikit-learn==1.8.0` (`TfidfVectorizer(stop_words="english")` + cosine similarity)
 * **`bm25`:** `rank-bm25==0.2.2` (untuned `BM25Okapi` defaults: `k1=1.5`, `b=0.75`, `epsilon=0.25`, lowercase `\w+` tokenization)
 * **`vector`:** `sentence-transformers==6.3.0` (`paraphrase-multilingual-MiniLM-L12-v2`, 384-dim, English + Hinglish/Hindi) + `faiss-cpu==1.16.1` (`IndexFlatIP` on L2-normalized vectors)
+* **`qdrant` adapter (`backend/v3/qdrant_store.py`):** `qdrant-client==1.21.0` vector store supporting in-memory (`:memory:`), persistent local path, and remote URL with cosine distance, payload filters (`tags`, `verified`), and `score_threshold` abstention
 * **`hybrid`:** BM25 + FAISS vector fused via **Reciprocal Rank Fusion (RRF, `k=60`)**
 * **Selection:** Set `RETRIEVER_MODE=tfidf|bm25|vector|hybrid` in the environment (or `backend/v3/config.py`). Optional vector/PDF deps live in `requirements-rag.txt` so default cloud deploys stay lightweight.
 * **Citation Safety Unchanged:** All four retrievers return the identical `List[Dict[str, Any]]` format; `explain.py` and `chat.py` citation allowlist validation is completely unmodified.
@@ -248,7 +249,42 @@ Per-category `Recall@1` / `MRR` / `nDCG@5` (`full_corpus`):
 | **FAISS Vector** (multilingual) | 32 | **0.917** | 1.000 | 1.000 | **0.969** | **0.977** |
 | **Hybrid** (BM25 + Vector RRF) | 32 | **0.917** | 1.000 | 1.000 | **0.969** | **0.977** |
 
-#### Out-of-Scope Behavior (N=10, Reported Separately — No Score Threshold)
+> **Small-corpus note:** The curated clinical guideline file contains **11 chunks** (all `"verified": false` pending clinician audit), so `Recall@5 = 1.000` on 11 chunks reflects a small evaluation corpus. In production-style `tag_filtered` pools (1–3 chunks), **FAISS Vector and Hybrid tied** (`R@1 0.917`, `R@3/5 1.000`, `MRR 0.969`, `nDCG@5 0.977`). To stress-test ranking with realistic distractors without inventing medical guidelines, we also evaluated an **expanded 66-chunk corpus** (11 clinical chunks + 55 real Markdown chunks ingested from `docs/` via `scripts/ingest_docs.py`).
+
+#### Expanded Corpus (66 chunks: 11 clinical + 55 ingested repo doc distractors, unfiltered)
+| Retriever | N | Recall@1 | Recall@3 | Recall@5 | MRR | nDCG@5 |
+|---|---:|---:|---:|---:|---:|---:|
+| **TF-IDF** | 32 | 0.760 | 0.854 | 0.854 | 0.834 | 0.820 |
+| **BM25Okapi** | 32 | 0.792 | 0.854 | 0.885 | 0.853 | 0.847 |
+| **FAISS Vector** | 32 | 0.844 | **0.958** | **0.958** | **0.911** | **0.919** |
+| **Hybrid** (BM25 + Vector RRF) | 32 | **0.854** | 0.885 | 0.885 | 0.901 | 0.878 |
+
+```bash
+# Reproduce expanded 66-chunk evaluation
+python scripts/run_retrieval_eval.py --extra-chunks backend/knowledge/eval_distractor_chunks.json
+```
+
+#### Out-of-Scope Abstention Thresholds (Calibrated on Disjoint DEV Set → Held-Out TEST)
+To avoid data leakage, per-retriever abstention thresholds (`min_score` in `rank_chunks()`) were tuned **strictly on a separate 24-query dev set** (`tests/eval/abstention_dev.jsonl`: 12 in-scope + 12 OOS, zero overlap with `retrieval_eval.jsonl`), then frozen and evaluated **once** on the held-out 42-query test set (`32` in-scope + `10` OOS):
+
+| Corpus | Retriever | DEV Threshold | DEV Bal. Acc | TEST In-Scope Kept | TEST OOS Rejected |
+|---|---|---:|---:|---:|---:|
+| 11 chunks | TF-IDF | `0.0908` | 1.000 | 24/32 (75%) | **10/10 (100%)** |
+| 11 chunks | BM25Okapi | `4.2995` | 1.000 | 24/32 (75%) | **10/10 (100%)** |
+| 11 chunks | **FAISS Vector** | `0.3716` | 1.000 | **31/32 (97%)** | **10/10 (100%)** |
+| 11 chunks | Hybrid (RRF) | `0.0324` | 0.917 | 27/32 (84%) | 6/10 (60%) |
+| 66 chunks | TF-IDF | `0.1308` | 1.000 | 21/32 (66%) | 9/10 (90%) |
+| 66 chunks | **BM25Okapi** | `10.0485` | 1.000 | **27/32 (84%)** | **10/10 (100%)** |
+| 66 chunks | **FAISS Vector** | `0.4794` | 1.000 | **27/32 (84%)** | **10/10 (100%)** |
+| 66 chunks | Hybrid (RRF) | `0.0324` | 0.958 | 26/32 (81%) | 7/10 (70%) |
+
+```bash
+# Reproduce dev -> held-out abstention calibration
+python scripts/calibrate_abstention.py
+python scripts/calibrate_abstention.py --extra-chunks backend/knowledge/eval_distractor_chunks.json
+```
+
+#### Out-of-Scope Behavior Before Thresholding (N=10, Raw Scores)
 | Mode | Retriever | Empty Result | Non-Zero Top-1 Score |
 |---|---|---:|---:|
 | `full_corpus` | TF-IDF | 0 / 10 | 3 / 10 |

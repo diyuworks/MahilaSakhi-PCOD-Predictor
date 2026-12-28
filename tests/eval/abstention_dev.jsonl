@@ -1,0 +1,24 @@
+{"id": "dev_in_01", "split": "dev", "is_in_scope": true, "query": "Can PCOS cause elevated anti-Mullerian hormone AMH on blood testing?", "notes": "DEV set only — disjoint from held-out retrieval_eval.jsonl"}
+{"id": "dev_in_02", "split": "dev", "is_in_scope": true, "query": "What is considered severe acne or terminal hair growth in clinical hyperandrogenism?", "notes": "DEV set only"}
+{"id": "dev_in_03", "split": "dev", "is_in_scope": true, "query": "How many body areas are graded on the original Ferriman-Gallwey scale?", "notes": "DEV set only"}
+{"id": "dev_in_04", "split": "dev", "is_in_scope": true, "query": "Should blood pressure and waist circumference be measured in PCOS metabolic care?", "notes": "DEV set only"}
+{"id": "dev_in_05", "split": "dev", "is_in_scope": true, "query": "Why should clinicians avoid weight stigma during PCOS lifestyle counselling?", "notes": "DEV set only"}
+{"id": "dev_in_06", "split": "dev", "is_in_scope": true, "query": "Is cognitive behavioural therapy recommended when anxiety screening is elevated?", "notes": "DEV set only"}
+{"id": "dev_in_07", "split": "dev", "is_in_scope": true, "query": "What score counts as moderate depression over two weeks on PHQ-9?", "notes": "DEV set only"}
+{"id": "dev_in_08", "split": "dev", "is_in_scope": true, "query": "What does a GAD-7 score between 15 and 21 indicate?", "notes": "DEV set only"}
+{"id": "dev_in_09", "split": "dev", "is_in_scope": true, "query": "Can lean women with PCOS still develop obstructive sleep apnoea?", "notes": "DEV set only"}
+{"id": "dev_in_10", "split": "dev", "is_in_scope": true, "query": "When should ovulation induction be discussed with a reproductive specialist?", "notes": "DEV set only"}
+{"id": "dev_in_11", "split": "dev", "is_in_scope": true, "query": "Are dyslipidemia and endometrial hyperplasia risks monitored after menopause?", "notes": "DEV set only"}
+{"id": "dev_in_12", "split": "dev", "is_in_scope": true, "query": "What does non-classic congenital adrenal hyperplasia have to do with PCOS diagnosis?", "notes": "DEV set only"}
+{"id": "dev_oos_01", "split": "dev", "is_in_scope": false, "query": "How do I renew my Indian passport online in Tatkal mode?", "notes": "DEV OOS only"}
+{"id": "dev_oos_02", "split": "dev", "is_in_scope": false, "query": "What is the GST tax rate on electric scooters in India?", "notes": "DEV OOS only"}
+{"id": "dev_oos_03", "split": "dev", "is_in_scope": false, "query": "Recommend a 3-day travel itinerary for Jaipur with budget hotels.", "notes": "DEV OOS only"}
+{"id": "dev_oos_04", "split": "dev", "is_in_scope": false, "query": "How do I bake eggless chocolate brownies in a convection oven?", "notes": "DEV OOS only"}
+{"id": "dev_oos_05", "split": "dev", "is_in_scope": false, "query": "Explain JavaScript closures and event loop microtasks with examples.", "notes": "DEV OOS only"}
+{"id": "dev_oos_06", "split": "dev", "is_in_scope": false, "query": "Who won the Cricket World Cup final match in 2011?", "notes": "DEV OOS only"}
+{"id": "dev_oos_07", "split": "dev", "is_in_scope": false, "query": "What antibiotics cure strep throat infection in toddlers?", "notes": "DEV OOS only"}
+{"id": "dev_oos_08", "split": "dev", "is_in_scope": false, "query": "How much paracetamol syrup should a 4 year old take for fever?", "notes": "DEV OOS only"}
+{"id": "dev_oos_09", "split": "dev", "is_in_scope": false, "query": "My laptop Wi-Fi driver keeps disconnecting on Windows 11 after update.", "notes": "DEV OOS only"}
+{"id": "dev_oos_10", "split": "dev", "is_in_scope": false, "query": "What exercises heal a torn rotator cuff shoulder tendon?", "notes": "DEV OOS only"}
+{"id": "dev_oos_11", "split": "dev", "is_in_scope": false, "query": "Aaj Delhi mein petrol diesel ka price kitna hai?", "notes": "DEV OOS only"}
+{"id": "dev_oos_12", "split": "dev", "is_in_scope": false, "query": "Best mutual fund SIP for 5 years tax saving under 80C?", "notes": "DEV OOS only"}

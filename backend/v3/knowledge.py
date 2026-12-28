@@ -106,8 +106,13 @@ def rank_chunks(
     retriever: Optional[str] = None,
     encoder: Optional[Callable[[List[str]], np.ndarray]] = None,
     k_rrf: int = RRF_K,
+    min_score: Optional[float] = None,
 ) -> List[Tuple[Dict[str, Any], float]]:
-    """Rank a pre-selected pool of chunks and return top-k (chunk, score) pairs."""
+    """Rank a pre-selected pool of chunks and return top-k (chunk, score) pairs.
+
+    If `min_score` is provided, results scoring strictly below `min_score` are
+    filtered out (abstention). Callers receiving `[]` fall back cleanly.
+    """
     if not pool or k <= 0:
         return []
     mode = get_retriever_mode(retriever)
@@ -120,7 +125,10 @@ def rank_chunks(
     else:
         scores = _score_tfidf(query, pool)
     order = np.argsort(-scores, kind="stable")[:k]
-    return [(pool[int(i)], float(scores[int(i)])) for i in order]
+    ranked = [(pool[int(i)], float(scores[int(i)])) for i in order]
+    if min_score is not None:
+        ranked = [(c, s) for c, s in ranked if s >= min_score]
+    return ranked
 
 
 def retrieve_tfidf(

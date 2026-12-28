@@ -33,7 +33,7 @@ The platform replaces legacy single-form prediction with a validated **care-navi
 * 🚨 **Red-Flag Escalation Engine:** Identifies acute symptoms and distinguishes rapid androgen changes or postmenopausal bleeding from standard PCOS with tiered clinical urgency (*Today*, *This week*, *In 4–6 weeks*).
 * 📋 **Validated Psychological Instruments:** Optional **PHQ-9** and **GAD-7** screening (with zero preselected answers and `null` skip serialization) plus immediate and persistent safety alerts for Tele-MANAS (14416) if thoughts of self-harm are indicated.
 * 📄 **Single-Page Visit-Prep PDF:** High-resolution server-side consultation summary export (ReportLab) for structured discussions with healthcare providers.
-* 💬 **Context-Grounded Care Map Chat:** Llama 3.1-powered conversational explanations strictly grounded in retrieved evidence chunks, with temperature 0.2 and strict refusal guards against diagnosis and drug prescribing.
+* 💬 **Context-Grounded Care Map Chat:** Llama 3.1-powered conversational explanations strictly grounded in retrieved evidence chunks, with config-selectable retrieval (`tfidf` default, `bm25` optional via `RETRIEVER_MODE`), temperature 0.1–0.2, strict citation allowlist validation, and refusal guards against diagnosis and drug prescribing.
 * 🌐 **Trilingual Interface:** Complete internationalization in **English**, **Hindi (हिन्दी)**, and **Gujarati (ગુજરાતી)** across all 203 keys:
   * English (`en.json`): Base reference
   * Hindi (`hi.json`): `{"_needs_native_review": true}` (native clinician audit pending)
@@ -157,14 +157,82 @@ cd MahilaSakhi-PCOD-Predictor
 
 ### 2️⃣ Run Tests
 ```bash
-# Backend pytest suite (68 tests)
+# Backend pytest suite (242 tests)
 python -m pytest tests -v
+
+# Chat v2 golden eval suite (86 cases)
+python scripts/run_chat_eval.py
 
 # Frontend Jest suite (9 tests)
 cd frontend
 npm test -- --watchAll=false --runInBand
 cd ..
 ```
+
+---
+
+## 🔍 Evidence Retrieval (TF-IDF vs BM25Okapi) & Evaluation
+
+MahilaSakhi supports two config-selectable lexical retrievers over `backend/knowledge/chunks.json` (11 guideline chunks; all currently `"verified": false`, so production `load_chunks(only_verified=True)` returns `0` chunks until clinician verification):
+
+* **Default:** `tfidf` (`scikit-learn==1.8.0`, `TfidfVectorizer(stop_words="english")` + cosine similarity)
+* **Optional:** `bm25` (`rank-bm25==0.2.2`, untuned `BM25Okapi` defaults: `k1=1.5`, `b=0.75`, `epsilon=0.25`, lowercase `\w+` tokenization)
+* **Selection:** Set `RETRIEVER_MODE=tfidf` (default) or `RETRIEVER_MODE=bm25` in the environment (or `backend/v3/config.py`), or pass `retriever="bm25"` directly to `retrieve()`.
+* **Citation Safety Unchanged:** Both retrievers return the identical `List[Dict[str, Any]]` format; `explain.py` and `chat.py` strictly validate LLM `cites` against the returned chunk IDs without modification.
+
+### How to Reproduce
+```bash
+# Install dependencies (includes rank-bm25==0.2.2)
+pip install -r backend/requirements.txt
+
+# 1. Full-corpus benchmark (all 11 chunks, no tag pre-filter)
+python scripts/run_retrieval_eval.py
+
+# 2. Tag-filtered benchmark (matches production tag pre-filtering)
+python scripts/run_retrieval_eval.py --tag-filtered
+
+# 3. Export machine-readable JSON results
+python scripts/run_retrieval_eval.py --json-out retrieval_results.json
+
+# 4. Run retrieval & BM25 unit tests
+python -m pytest tests/test_retrieval.py -v
+```
+
+### Preliminary Benchmark Results (42 Questions — **All Labels Currently `unverified`**)
+
+Dataset: `tests/eval/retrieval_eval.jsonl` (**32 in-scope**: 12 direct English, 10 paraphrased English, 10 Hinglish; **10 out-of-scope** reported separately). No hyperparameter or tokenizer tuning was performed on the evaluation set.
+
+> **Important:** All 42 ground-truth chunk labels are marked `"status": "unverified"` pending human/clinician review. Treat these numbers as preliminary baseline measurements.
+
+#### In-Scope Overall Metrics — Full Corpus (11 chunks, unfiltered)
+| Retriever | N | Recall@1 | Recall@3 | Recall@5 | MRR | nDCG@5 |
+|---|---:|---:|---:|---:|---:|---:|
+| **TF-IDF** (default) | 32 | 0.823 | 0.839 | 0.839 | 0.876 | 0.839 |
+| **BM25Okapi** (untuned) | 32 | 0.823 | 0.839 | **0.885** | **0.880** | **0.860** |
+
+Per-category (`full_corpus`):
+* `direct_en` (N=12): TF-IDF `1.000` across all metrics | BM25 `1.000` across all metrics
+* `hinglish` (N=10): TF-IDF `1.000` across all metrics | BM25 `1.000` across all metrics
+* `paraphrased_en` (N=10): TF-IDF R@1 `0.433`, R@3 `0.483`, R@5 `0.483`, MRR `0.602`, nDCG@5 `0.486` | BM25 R@1 `0.433`, R@3 `0.483`, R@5 **`0.633`**, MRR **`0.615`**, nDCG@5 **`0.552`**
+
+#### In-Scope Overall Metrics — Tag-Filtered (production tag pools, 1–3 chunks)
+| Retriever | N | Recall@1 | Recall@3 | Recall@5 | MRR | nDCG@5 |
+|---|---:|---:|---:|---:|---:|---:|
+| **TF-IDF** (default) | 32 | **0.885** | 0.984 | 0.984 | **0.953** | **0.958** |
+| **BM25Okapi** (untuned) | 32 | 0.839 | 0.984 | 0.984 | 0.938 | 0.942 |
+
+#### Out-of-Scope Behavior (N=10, Reported Separately — No Score Threshold)
+| Mode | Retriever | Empty Result | Non-Zero Top-1 Score |
+|---|---|---:|---:|
+| `full_corpus` | TF-IDF | 0 / 10 | 3 / 10 |
+| `full_corpus` | BM25Okapi | 0 / 10 | 8 / 10 |
+| `tag_filtered` | TF-IDF | 4 / 10 | 1 / 10 |
+| `tag_filtered` | BM25Okapi | 4 / 10 | 2 / 10 |
+
+**Key Takeaways:**
+1. **Why TF-IDF stays default:** With tag pre-filtering (how production currently runs), TF-IDF outperforms untuned BM25Okapi on Recall@1 (`0.885` vs `0.839`), MRR (`0.953` vs `0.938`), and nDCG@5 (`0.958` vs `0.942`), and emits fewer spurious non-zero scores on out-of-scope queries.
+2. **Untuned BM25 trade-offs:** On the full corpus, BM25 edged ahead on paraphrased Recall@5 (`0.633` vs `0.483`), MRR (`0.615` vs `0.602`), and nDCG@5 (`0.552` vs `0.486`). However, without stopword filtering, common function words caused **8/10** out-of-scope queries (even unrelated coding prompts like `oos_09`) to receive positive BM25 scores. In tiny 1–2 chunk tag pools, ATIRE negative-IDF clamping also produced negative scores (e.g., `-0.2747` on `oos_03`).
+3. **No score threshold yet:** When a pool is non-empty, both retrievers return up to `k` chunks even on `0.0000` ties. Any future stopword filtering, hybrid fusion, or abstention threshold should be tuned on a **separate held-out split** and validated on clinician-verified labels.
 
 ### 3️⃣ Start Backend (Flask)
 ```bash

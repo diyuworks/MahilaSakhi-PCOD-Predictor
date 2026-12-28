@@ -11,3 +11,4 @@ pydantic
 reportlab
 pytest
 flask-limiter
+rank-bm25==0.2.2

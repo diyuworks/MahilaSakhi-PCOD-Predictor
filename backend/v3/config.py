@@ -30,3 +30,8 @@ CONCERN_TO_DOMAIN = {
 
 TIER_FOCUS_NOW = 4.0
 TIER_MONITOR = 2.0
+
+# Evidence retriever selection: "tfidf" (default) or "bm25".
+# Override at runtime via the RETRIEVER_MODE environment variable.
+RETRIEVER_MODE = "tfidf"
+VALID_RETRIEVERS = ("tfidf", "bm25")

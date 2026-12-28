@@ -80,3 +80,4 @@ wcwidth==0.6.0
 Werkzeug==3.1.3
 wrapt==2.0.1
 gunicorn
+rank-bm25==0.2.2

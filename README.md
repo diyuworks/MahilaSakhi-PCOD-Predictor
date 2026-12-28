@@ -33,7 +33,7 @@ The platform replaces legacy single-form prediction with a validated **care-navi
 * 🚨 **Red-Flag Escalation Engine:** Identifies acute symptoms and distinguishes rapid androgen changes or postmenopausal bleeding from standard PCOS with tiered clinical urgency (*Today*, *This week*, *In 4–6 weeks*).
 * 📋 **Validated Psychological Instruments:** Optional **PHQ-9** and **GAD-7** screening (with zero preselected answers and `null` skip serialization) plus immediate and persistent safety alerts for Tele-MANAS (14416) if thoughts of self-harm are indicated.
 * 📄 **Single-Page Visit-Prep PDF:** High-resolution server-side consultation summary export (ReportLab) for structured discussions with healthcare providers.
-* 💬 **Context-Grounded Care Map Chat:** Llama 3.1-powered conversational explanations strictly grounded in retrieved evidence chunks, with config-selectable retrieval (`tfidf` default, `bm25` optional via `RETRIEVER_MODE`), temperature 0.1–0.2, strict citation allowlist validation, and refusal guards against diagnosis and drug prescribing.
+* 💬 **Context-Grounded Care Map Chat:** Llama 3.1-powered conversational explanations strictly grounded in retrieved evidence chunks, with config-selectable retrieval (`tfidf` default; optional `bm25`, `vector` via FAISS, and `hybrid` BM25+FAISS RRF via `RETRIEVER_MODE`), temperature 0.1–0.2, strict citation allowlist validation, and refusal guards against diagnosis and drug prescribing.
 * 🌐 **Trilingual Interface:** Complete internationalization in **English**, **Hindi (हिन्दी)**, and **Gujarati (ગુજરાતી)** across all 203 keys:
   * English (`en.json`): Base reference
   * Hindi (`hi.json`): `{"_needs_native_review": true}` (native clinician audit pending)
@@ -157,7 +157,7 @@ cd MahilaSakhi-PCOD-Predictor
 
 ### 2️⃣ Run Tests
 ```bash
-# Backend pytest suite (242 tests)
+# Backend pytest suite (250 tests; FAISS & PyMuPDF tests use importorskip when optional extras are absent)
 python -m pytest tests -v
 
 # Chat v2 golden eval suite (86 cases)
@@ -171,36 +171,38 @@ cd ..
 
 ---
 
-## 🔍 Evidence Retrieval (TF-IDF vs BM25Okapi) & Evaluation
+## 🔍 4-Way Evidence Retrieval, Ingestion & Answer Faithfulness
 
-MahilaSakhi supports two config-selectable lexical retrievers over `backend/knowledge/chunks.json` (11 guideline chunks; all currently `"verified": false`, so production `load_chunks(only_verified=True)` returns `0` chunks until clinician verification):
+MahilaSakhi supports four config-selectable retrievers over `backend/knowledge/chunks.json` (11 guideline chunks; all currently `"verified": false`, so production `load_chunks(only_verified=True)` returns `0` chunks until clinician verification):
 
-* **Default:** `tfidf` (`scikit-learn==1.8.0`, `TfidfVectorizer(stop_words="english")` + cosine similarity)
-* **Optional:** `bm25` (`rank-bm25==0.2.2`, untuned `BM25Okapi` defaults: `k1=1.5`, `b=0.75`, `epsilon=0.25`, lowercase `\w+` tokenization)
-* **Selection:** Set `RETRIEVER_MODE=tfidf` (default) or `RETRIEVER_MODE=bm25` in the environment (or `backend/v3/config.py`), or pass `retriever="bm25"` directly to `retrieve()`.
-* **Citation Safety Unchanged:** Both retrievers return the identical `List[Dict[str, Any]]` format; `explain.py` and `chat.py` strictly validate LLM `cites` against the returned chunk IDs without modification.
+* **`tfidf` (default):** `scikit-learn==1.8.0` (`TfidfVectorizer(stop_words="english")` + cosine similarity)
+* **`bm25`:** `rank-bm25==0.2.2` (untuned `BM25Okapi` defaults: `k1=1.5`, `b=0.75`, `epsilon=0.25`, lowercase `\w+` tokenization)
+* **`vector`:** `sentence-transformers==6.3.0` (`paraphrase-multilingual-MiniLM-L12-v2`, 384-dim, English + Hinglish/Hindi) + `faiss-cpu==1.16.1` (`IndexFlatIP` on L2-normalized vectors)
+* **`hybrid`:** BM25 + FAISS vector fused via **Reciprocal Rank Fusion (RRF, `k=60`)**
+* **Selection:** Set `RETRIEVER_MODE=tfidf|bm25|vector|hybrid` in the environment (or `backend/v3/config.py`). Optional vector/PDF deps live in `requirements-rag.txt` so default cloud deploys stay lightweight.
+* **Citation Safety Unchanged:** All four retrievers return the identical `List[Dict[str, Any]]` format; `explain.py` and `chat.py` citation allowlist validation is completely unmodified.
 
 ### How to Reproduce
 ```bash
-# Install dependencies (includes rank-bm25==0.2.2)
-pip install -r backend/requirements.txt
+# Optional dense-retrieval & PDF dependencies
+pip install -r requirements-rag.txt
 
-# 1. Full-corpus benchmark (all 11 chunks, no tag pre-filter)
+# 1. 4-way full-corpus benchmark (all 11 chunks, no tag pre-filter)
 python scripts/run_retrieval_eval.py
 
-# 2. Tag-filtered benchmark (matches production tag pre-filtering)
+# 2. 4-way tag-filtered benchmark (matches production tag pools)
 python scripts/run_retrieval_eval.py --tag-filtered
 
-# 3. Export machine-readable JSON results
-python scripts/run_retrieval_eval.py --json-out retrieval_results.json
+# 3. Subset / JSON export
+python scripts/run_retrieval_eval.py --retrievers tfidf,bm25,vector,hybrid --json-out retrieval_results.json
 
-# 4. Run retrieval & BM25 unit tests
-python -m pytest tests/test_retrieval.py -v
+# 4. Run retrieval, ingestion & faithfulness tests
+python -m pytest tests/test_retrieval.py tests/test_rag_pipeline.py -v
 ```
 
-### Preliminary Benchmark Results (42 Questions — **All Labels Currently `unverified`**)
+### Preliminary 4-Way Benchmark Results (42 Questions — **All Labels Currently `unverified`**)
 
-Dataset: `tests/eval/retrieval_eval.jsonl` (**32 in-scope**: 12 direct English, 10 paraphrased English, 10 Hinglish; **10 out-of-scope** reported separately). No hyperparameter or tokenizer tuning was performed on the evaluation set.
+Dataset: `tests/eval/retrieval_eval.jsonl` (**32 in-scope**: 12 direct English, 10 paraphrased English, 10 Hinglish; **10 out-of-scope** reported separately). No hyperparameter, stopword, or RRF weight tuning was performed on the evaluation set.
 
 > **Important:** All 42 ground-truth chunk labels are marked `"status": "unverified"` pending human/clinician review. Treat these numbers as preliminary baseline measurements.
 
@@ -208,31 +210,58 @@ Dataset: `tests/eval/retrieval_eval.jsonl` (**32 in-scope**: 12 direct English, 
 | Retriever | N | Recall@1 | Recall@3 | Recall@5 | MRR | nDCG@5 |
 |---|---:|---:|---:|---:|---:|---:|
 | **TF-IDF** (default) | 32 | 0.823 | 0.839 | 0.839 | 0.876 | 0.839 |
-| **BM25Okapi** (untuned) | 32 | 0.823 | 0.839 | **0.885** | **0.880** | **0.860** |
+| **BM25Okapi** (untuned) | 32 | 0.823 | 0.839 | 0.885 | 0.880 | 0.860 |
+| **FAISS Vector** (multilingual) | 32 | **0.917** | **0.984** | **1.000** | **0.969** | **0.977** |
+| **Hybrid** (BM25 + Vector RRF) | 32 | 0.854 | 0.932 | 0.990 | 0.923 | 0.933 |
 
-Per-category (`full_corpus`):
-* `direct_en` (N=12): TF-IDF `1.000` across all metrics | BM25 `1.000` across all metrics
-* `hinglish` (N=10): TF-IDF `1.000` across all metrics | BM25 `1.000` across all metrics
-* `paraphrased_en` (N=10): TF-IDF R@1 `0.433`, R@3 `0.483`, R@5 `0.483`, MRR `0.602`, nDCG@5 `0.486` | BM25 R@1 `0.433`, R@3 `0.483`, R@5 **`0.633`**, MRR **`0.615`**, nDCG@5 **`0.552`**
+Per-category `Recall@1` / `MRR` / `nDCG@5` (`full_corpus`):
+* `direct_en` (N=12): all 4 retrievers scored **`1.000 / 1.000 / 1.000`**
+* `hinglish` (N=10): TF-IDF, BM25, Hybrid **`1.000 / 1.000 / 1.000`** | Vector `0.900 / 0.950 / 0.963`
+* `paraphrased_en` (N=10): TF-IDF `0.433 / 0.602 / 0.486` | BM25 `0.433 / 0.615 / 0.552` | Hybrid `0.533 / 0.753 / 0.784` | Vector **`0.833 / 0.950 / 0.962`**
 
 #### In-Scope Overall Metrics — Tag-Filtered (production tag pools, 1–3 chunks)
 | Retriever | N | Recall@1 | Recall@3 | Recall@5 | MRR | nDCG@5 |
 |---|---:|---:|---:|---:|---:|---:|
-| **TF-IDF** (default) | 32 | **0.885** | 0.984 | 0.984 | **0.953** | **0.958** |
+| **TF-IDF** (default) | 32 | 0.885 | 0.984 | 0.984 | 0.953 | 0.958 |
 | **BM25Okapi** (untuned) | 32 | 0.839 | 0.984 | 0.984 | 0.938 | 0.942 |
+| **FAISS Vector** (multilingual) | 32 | **0.917** | 0.984 | 0.984 | **0.969** | **0.969** |
+| **Hybrid** (BM25 + Vector RRF) | 32 | 0.901 | 0.984 | 0.984 | **0.969** | 0.965 |
 
 #### Out-of-Scope Behavior (N=10, Reported Separately — No Score Threshold)
 | Mode | Retriever | Empty Result | Non-Zero Top-1 Score |
 |---|---|---:|---:|
 | `full_corpus` | TF-IDF | 0 / 10 | 3 / 10 |
 | `full_corpus` | BM25Okapi | 0 / 10 | 8 / 10 |
+| `full_corpus` | FAISS Vector | 0 / 10 | 10 / 10 |
+| `full_corpus` | Hybrid (RRF) | 0 / 10 | 10 / 10 |
 | `tag_filtered` | TF-IDF | 4 / 10 | 1 / 10 |
 | `tag_filtered` | BM25Okapi | 4 / 10 | 2 / 10 |
+| `tag_filtered` | FAISS Vector | 4 / 10 | 6 / 10 |
+| `tag_filtered` | Hybrid (RRF) | 4 / 10 | 6 / 10 |
 
 **Key Takeaways:**
-1. **Why TF-IDF stays default:** With tag pre-filtering (how production currently runs), TF-IDF outperforms untuned BM25Okapi on Recall@1 (`0.885` vs `0.839`), MRR (`0.953` vs `0.938`), and nDCG@5 (`0.958` vs `0.942`), and emits fewer spurious non-zero scores on out-of-scope queries.
-2. **Untuned BM25 trade-offs:** On the full corpus, BM25 edged ahead on paraphrased Recall@5 (`0.633` vs `0.483`), MRR (`0.615` vs `0.602`), and nDCG@5 (`0.552` vs `0.486`). However, without stopword filtering, common function words caused **8/10** out-of-scope queries (even unrelated coding prompts like `oos_09`) to receive positive BM25 scores. In tiny 1–2 chunk tag pools, ATIRE negative-IDF clamping also produced negative scores (e.g., `-0.2747` on `oos_03`).
-3. **No score threshold yet:** When a pool is non-empty, both retrievers return up to `k` chunks even on `0.0000` ties. Any future stopword filtering, hybrid fusion, or abstention threshold should be tuned on a **separate held-out split** and validated on clinician-verified labels.
+1. **Dense embeddings dramatically improve paraphrased retrieval:** On `full_corpus`, multilingual FAISS vector search nearly doubled `paraphrased_en` Recall@1 (`0.833` vs `0.433` for TF-IDF/BM25) and reached `1.000` Recall@5 overall.
+2. **Why unweighted RRF lagged pure Vector on `full_corpus`:** Untuned BM25 lacked stopword filtering and ranked irrelevant chunks at #1 on several paraphrased and OOS queries (`oos_09` scored `2.6919`); giving it equal RRF weight pulled Hybrid down on `paraphrased_en` (`0.533` vs `0.833`), while restoring `hinglish` Recall@1 back to `1.000`.
+3. **Abstention thresholding is still needed:** Without a similarity threshold, both dense cosine and lexical rankers return chunks for every non-empty pool. On `full_corpus`, OOS vector cosine scores stayed low (`0.1056`–`0.3555`). Any threshold, stopword list, or RRF weight tuning should be done on a **separate held-out split** after verifying ground-truth labels.
+
+### PDF & Markdown Ingestion (`scripts/ingest_docs.py`)
+Splits `.pdf` (via `pymupdf`) and `.md` documents into overlapping word-window chunks with `source`, `source_type`, `page` (PDF) or `heading` breadcrumb (Markdown), `chunk_index`, and `"verified": false` (never overwrites `backend/knowledge/chunks.json` by default):
+```bash
+python scripts/ingest_docs.py --input docs/model_card.md --tags metabolic
+python scripts/ingest_docs.py --input path/to/guideline.pdf --tags menstrual,androgen --chunk-size 180 --chunk-overlap 40
+```
+
+### Answer Faithfulness Check (`backend/v3/faithfulness.py`)
+Citation-ID allowlists (`explain.py`, `chat.py`) only confirm an LLM cited a retrieved chunk ID — not that its claims are truthful to that chunk. `check_faithfulness()` performs sentence-level offline verification (content-term coverage, unsupported numbers/units, negation mismatch, invalid cite detection), with an optional `check_faithfulness_llm()` judge hook:
+```bash
+python scripts/run_faithfulness_sample.py
+```
+Measured sample outcomes:
+* `sample_01_supported`: **SUPPORTED** (`1.000`)
+* `sample_02_partially_supported` (adds ungrounded home remedy): **PARTIALLY_SUPPORTED** (`0.500`)
+* `sample_03_valid_cite_hallucinated_claim` (valid cite ID + `metformin 1000 mg` / `6 months` MRI): **PARTIALLY_SUPPORTED** (`0.500`, flags `unsupported_numbers:1000 mg,6 months`)
+* `sample_04_wrong_number` (`10 years` instead of `1 to 3 years`): **UNSUPPORTED** (`0.000`, flags `unsupported_numbers:10 years`)
+* `sample_05_negation_flip` (`should not screen`): **UNSUPPORTED** (`0.000`, flags `possible_negation_mismatch`)
 
 ### 3️⃣ Start Backend (Flask)
 ```bash

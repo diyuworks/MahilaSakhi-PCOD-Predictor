@@ -31,7 +31,14 @@ CONCERN_TO_DOMAIN = {
 TIER_FOCUS_NOW = 4.0
 TIER_MONITOR = 2.0
 
-# Evidence retriever selection: "tfidf" (default) or "bm25".
+# Evidence retriever selection: "tfidf" (default), "bm25", "vector", or "hybrid".
 # Override at runtime via the RETRIEVER_MODE environment variable.
 RETRIEVER_MODE = "tfidf"
-VALID_RETRIEVERS = ("tfidf", "bm25")
+VALID_RETRIEVERS = ("tfidf", "bm25", "vector", "hybrid")
+
+# Multilingual dense embedding model for FAISS vector & hybrid search
+# (English + Hinglish/Hindi, 384-dim). Override via EMBEDDING_MODEL env var.
+EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+
+# Standard untuned Reciprocal Rank Fusion constant (Cormack et al., 2009).
+RRF_K = 60

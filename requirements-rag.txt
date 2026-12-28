@@ -1,0 +1,6 @@
+# Optional dense-retrieval (FAISS + SentenceTransformers) and PDF ingestion dependencies.
+# Install only when using RETRIEVER_MODE=vector or RETRIEVER_MODE=hybrid:
+#   pip install -r requirements-rag.txt
+faiss-cpu==1.16.1
+sentence-transformers==6.3.0
+pymupdf==1.28.2

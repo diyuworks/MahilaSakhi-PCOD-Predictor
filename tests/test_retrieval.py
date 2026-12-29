@@ -25,10 +25,11 @@ from v3.knowledge import (
 from run_retrieval_eval import ndcg_at_k, recall_at_k, reciprocal_rank
 
 
-def test_default_retriever_is_tfidf(monkeypatch):
+def test_default_retriever_is_vector_with_abstention(monkeypatch):
     monkeypatch.delenv("RETRIEVER_MODE", raising=False)
-    assert RETRIEVER_MODE == "tfidf"
-    assert get_retriever_mode() == "tfidf"
+    monkeypatch.delenv("ABSTENTION_ENABLED", raising=False)
+    assert RETRIEVER_MODE == "vector"
+    assert get_retriever_mode() == "vector"
 
 
 def test_retriever_mode_env_override_and_validation(monkeypatch):
@@ -49,7 +50,7 @@ def test_tfidf_and_bm25_output_format_parity():
 
     res_tfidf = retrieve_tfidf(query, tags, k=2, chunks=chunks)
     res_bm25 = retrieve_bm25(query, tags, k=2, chunks=chunks)
-    res_default = retrieve(query, tags, k=2, chunks=chunks)
+    res_default = retrieve(query, tags, k=2, chunks=chunks, retriever="tfidf")
 
     assert len(res_tfidf) == 2
     assert len(res_bm25) == 2

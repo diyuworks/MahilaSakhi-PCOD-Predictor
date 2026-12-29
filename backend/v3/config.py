@@ -31,10 +31,16 @@ CONCERN_TO_DOMAIN = {
 TIER_FOCUS_NOW = 4.0
 TIER_MONITOR = 2.0
 
-# Evidence retriever selection: "tfidf" (default), "bm25", "vector", or "hybrid".
+# Evidence retriever selection: "vector" (default: FAISS + abstention, with
+# automatic fallback to "tfidf"), "tfidf", "bm25", or "hybrid".
 # Override at runtime via the RETRIEVER_MODE environment variable.
-RETRIEVER_MODE = "tfidf"
+RETRIEVER_MODE = "vector"
+FALLBACK_RETRIEVER = "tfidf"
 VALID_RETRIEVERS = ("tfidf", "bm25", "vector", "hybrid")
+
+# Apply dev-calibrated abstention threshold by default in retrieve().
+# Override via ABSTENTION_ENABLED=0/false or RETRIEVER_MIN_SCORE=<float>.
+ABSTENTION_ENABLED = True
 
 # Multilingual dense embedding model for FAISS vector & hybrid search
 # (English + Hinglish/Hindi, 384-dim). Override via EMBEDDING_MODEL env var.

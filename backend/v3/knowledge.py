@@ -10,6 +10,7 @@ returned chunk dicts, so every retriever returns the exact same
 `List[Dict[str, Any]]` format.
 """
 import json
+import logging
 import os
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -19,7 +20,16 @@ from rank_bm25 import BM25Okapi
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from .config import RETRIEVER_MODE, RRF_K, VALID_RETRIEVERS
+from .config import (
+    ABSTENTION_ENABLED,
+    ABSTENTION_THRESHOLDS_11,
+    FALLBACK_RETRIEVER,
+    RETRIEVER_MODE,
+    RRF_K,
+    VALID_RETRIEVERS,
+)
+
+logger = logging.getLogger("mahilasakhi.knowledge")
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "knowledge", "chunks.json")
 _TOKEN_RE = re.compile(r"\w+")
@@ -99,6 +109,30 @@ def _score_hybrid(
     return np.array([fused.get(i, 0.0) for i in range(len(pool))], dtype=float)
 
 
+def get_min_score(mode: str, min_score: Optional[float] = None) -> Optional[float]:
+    """Resolve optional abstention threshold from explicit arg, env vars, or config.
+
+    Default abstention is enabled ONLY for `vector` (cosine similarity is
+    pool-size invariant). Lexical/rank-based modes (BM25/TF-IDF/RRF) depend on
+    pool size `N` — especially 1–3 chunk tag pools — so they apply a threshold
+    only when explicitly passed via `min_score` or `RETRIEVER_MIN_SCORE`.
+    """
+    if min_score is not None:
+        return float(min_score)
+    env_thr = os.environ.get("RETRIEVER_MIN_SCORE")
+    if env_thr is not None and env_thr.strip() != "":
+        return float(env_thr)
+    env_enabled = os.environ.get("ABSTENTION_ENABLED")
+    enabled = (
+        env_enabled.strip().lower() in ("1", "true", "yes", "on")
+        if env_enabled is not None
+        else ABSTENTION_ENABLED
+    )
+    if not enabled or mode != "vector":
+        return None
+    return ABSTENTION_THRESHOLDS_11.get("vector")
+
+
 def rank_chunks(
     query: str,
     pool: List[Dict[str, Any]],
@@ -107,27 +141,55 @@ def rank_chunks(
     encoder: Optional[Callable[[List[str]], np.ndarray]] = None,
     k_rrf: int = RRF_K,
     min_score: Optional[float] = None,
+    allow_fallback: bool = False,
 ) -> List[Tuple[Dict[str, Any], float]]:
     """Rank a pre-selected pool of chunks and return top-k (chunk, score) pairs.
 
     If `min_score` is provided, results scoring strictly below `min_score` are
-    filtered out (abstention). Callers receiving `[]` fall back cleanly.
+    filtered out (abstention). When `allow_fallback=True` and `vector`/`hybrid`
+    fail to load (e.g. missing optional deps or model download failure), logs a
+    warning and falls back to `FALLBACK_RETRIEVER` (`tfidf`).
     """
     if not pool or k <= 0:
         return []
     mode = get_retriever_mode(retriever)
+    used_mode = mode
     if mode == "bm25":
         scores = _score_bm25(query, pool)
     elif mode == "vector":
-        scores = _score_vector(query, pool, encoder=encoder)
+        try:
+            scores = _score_vector(query, pool, encoder=encoder)
+        except Exception as exc:
+            if not allow_fallback:
+                raise
+            logger.warning(
+                "retriever_fallback from=vector to=%s reason=%s",
+                FALLBACK_RETRIEVER,
+                type(exc).__name__,
+            )
+            used_mode = FALLBACK_RETRIEVER
+            scores = _score_tfidf(query, pool)
     elif mode == "hybrid":
-        scores = _score_hybrid(query, pool, k_rrf=k_rrf, encoder=encoder)
+        try:
+            scores = _score_hybrid(query, pool, k_rrf=k_rrf, encoder=encoder)
+        except Exception as exc:
+            if not allow_fallback:
+                raise
+            logger.warning(
+                "retriever_fallback from=hybrid to=%s reason=%s",
+                FALLBACK_RETRIEVER,
+                type(exc).__name__,
+            )
+            used_mode = FALLBACK_RETRIEVER
+            scores = _score_tfidf(query, pool)
     else:
         scores = _score_tfidf(query, pool)
     order = np.argsort(-scores, kind="stable")[:k]
     ranked = [(pool[int(i)], float(scores[int(i)])) for i in order]
     if min_score is not None:
-        ranked = [(c, s) for c, s in ranked if s >= min_score]
+        thr = min_score if used_mode == mode else ABSTENTION_THRESHOLDS_11.get(used_mode)
+        if thr is not None:
+            ranked = [(c, s) for c, s in ranked if s >= thr]
     return ranked
 
 
@@ -182,13 +244,26 @@ def retrieve(
     k: int = 3,
     chunks=None,
     retriever: Optional[str] = None,
+    min_score: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
-    """Retrieve top-k tag-filtered chunks using the configured retriever (default: tfidf)."""
+    """Retrieve top-k tag-filtered chunks using the configured retriever.
+
+    Defaults to FAISS `vector` search with dev-calibrated abstention and
+    automatic fallback to `tfidf` when dense retrieval dependencies or model
+    weights are unavailable.
+    """
+    chunks = chunks if chunks is not None else load_chunks()
+    pool = _filter_by_tags(chunks, tags)
     mode = get_retriever_mode(retriever)
-    if mode == "bm25":
-        return retrieve_bm25(query, tags, k=k, chunks=chunks)
-    if mode == "vector":
-        return retrieve_vector(query, tags, k=k, chunks=chunks)
-    if mode == "hybrid":
-        return retrieve_hybrid(query, tags, k=k, chunks=chunks)
-    return retrieve_tfidf(query, tags, k=k, chunks=chunks)
+    threshold = get_min_score(mode, min_score=min_score)
+    allow_fallback = mode in ("vector", "hybrid") and retriever is None
+    return [
+        c for c, _ in rank_chunks(
+            query,
+            pool,
+            k=k,
+            retriever=mode,
+            min_score=threshold,
+            allow_fallback=allow_fallback,
+        )
+    ]

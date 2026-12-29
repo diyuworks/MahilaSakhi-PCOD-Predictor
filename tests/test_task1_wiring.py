@@ -90,7 +90,7 @@ def test_explain_falls_back_on_unsupported_valid_cite_claim():
 def test_chat_uses_llm_client_and_blocks_unfaithful_valid_cite():
     chunks = [{
         "id": "PCOS-GL-2023-MENTAL-01",
-        "tags": ["androgen", "lifestyle"],
+        "tags": ["mental", "androgen", "lifestyle"],
         "text": "Healthcare professionals should routinely screen women for depression and anxiety.",
         "verified": True,
     }]
@@ -101,7 +101,7 @@ def test_chat_uses_llm_client_and_blocks_unfaithful_valid_cite():
             "cites": ["PCOS-GL-2023-MENTAL-01"],
         }),
     ])
-    res_bad = handle_chat({"message": "tell me about screening options", "profile": PROFILE}, client=bad_client, chunks=chunks)
+    res_bad = handle_chat({"message": "depression and anxiety screening for women", "profile": PROFILE}, client=bad_client, chunks=chunks)
     assert res_bad["route"] == "fallback"
     assert res_bad["cites"] == []
 
@@ -113,7 +113,7 @@ def test_chat_uses_llm_client_and_blocks_unfaithful_valid_cite():
             "cites": ["PCOS-GL-2023-MENTAL-01"],
         }),
     ])
-    res_good = handle_chat({"message": "tell me about screening options", "profile": PROFILE}, client=good_client, chunks=chunks)
+    res_good = handle_chat({"message": "depression and anxiety screening for women", "profile": PROFILE}, client=good_client, chunks=chunks)
     assert state["i"] == 2
     assert res_good["route"] == "grounded"
     assert res_good["faithfulness"]["verdict"] == "supported"

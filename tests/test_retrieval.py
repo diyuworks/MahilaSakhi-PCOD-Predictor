@@ -117,7 +117,7 @@ def test_citation_checks_unchanged_under_bm25(monkeypatch):
     # Valid cite accepted in chat under BM25
     good_chat = handle_chat(
         {"message": "tell me about hirsutism acne", "profile": profile},
-        client=make_client(json.dumps({"answer": "Discuss symptoms with a doctor.", "cites": ["PCOS-GL-2023-ANDROGEN-01"]})),
+        client=make_client(json.dumps({"answer": "Clinical signs include hirsutism and acne.", "cites": ["PCOS-GL-2023-ANDROGEN-01"]})),
         chunks=chunks,
     )
     assert good_chat["route"] == "grounded"
@@ -140,7 +140,7 @@ def test_citation_checks_unchanged_under_bm25(monkeypatch):
         ev,
         client=make_client(json.dumps({
             "summary": "Evidence-grounded summary.",
-            "per_domain": [{"domain": "androgen", "text": "Talk to clinician.", "cites": ["PCOS-GL-2023-ANDROGEN-01"]}],
+            "per_domain": [{"domain": "androgen", "text": "Clinical signs include hirsutism and acne.", "cites": ["PCOS-GL-2023-ANDROGEN-01"]}],
         })),
     )
     assert good_exp["mode"] == "llm_grounded"

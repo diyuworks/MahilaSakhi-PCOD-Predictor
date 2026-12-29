@@ -47,7 +47,11 @@ def test_retrieve_filtered_by_domain_tags():
 
 
 def test_faithfulness_valid_citations_accepted(base_result):
-    chunks = [{"id": "PCOS-GL-2023-ANDROGEN-01", "tags": ["androgen"], "text": "Hirsutism guidance."}]
+    chunks = [{
+        "id": "PCOS-GL-2023-ANDROGEN-01",
+        "tags": ["androgen"],
+        "text": "Hirsutism guidance: discuss hair changes with a clinician.",
+    }]
     chunks_by_domain = {"androgen": chunks}
 
     class MockLLMClient:

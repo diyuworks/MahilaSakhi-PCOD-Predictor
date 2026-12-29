@@ -91,7 +91,7 @@ def test_unknown_without_verified_evidence_falls_back_without_llm():
     assert r["route"] == "fallback"
 
 
-CH = [{"id": "X-1", "tags": ["androgen", "lifestyle"], "text": "evidence about unwanted hair and options", "verified": True}]
+CH = [{"id": "X-1", "tags": ["androgen", "lifestyle"], "text": "evidence about unwanted hair options; talk to a dermatologist", "verified": True}]
 
 
 def test_grounded_accepts_valid_cites():

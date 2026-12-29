@@ -2,6 +2,7 @@
 grounded LLM only when verified evidence exists -> validated fallback.
 The server RECOMPUTES the assessment from the profile; client-supplied 'context' strings are never trusted."""
 import json
+import logging
 import os
 import re
 from typing import Any, Dict, List, Optional
@@ -9,9 +10,13 @@ from typing import Any, Dict, List, Optional
 from .api import assess_profile
 from .config import CONCERN_TO_DOMAIN
 from .explain import BANNED
+from .faithfulness import check_faithfulness
 from .knowledge import load_chunks, retrieve
+from .llm_client import GROUNDED_CHAT_RESPONSE_SCHEMA, call_structured_llm
 from .pathways import PATHWAYS
 from .safety import check_message
+
+logger = logging.getLogger("mahilasakhi.chat")
 
 MAX_MSG, MAX_HISTORY, MAX_WORDS = 500, 6, 120
 
@@ -256,21 +261,47 @@ def _grounded(message, result, focus, history, client, chunks, lang) -> Optional
     }
     model = os.environ.get("LLM_MODEL", "meta/llama-3.1-8b-instruct")
     try:
-        r = client.chat.completions.create(
+        llm_res = call_structured_llm(
+            client=client,
+            provider="openai",
             model=model,
+            system_prompt=GROUND_SYSTEM,
+            user_prompt=json.dumps(payload),
+            schema=GROUNDED_CHAT_RESPONSE_SCHEMA,
             temperature=0.1,
             max_tokens=300,
-            messages=[
-                {"role": "system", "content": GROUND_SYSTEM},
-                {"role": "user", "content": json.dumps(payload)},
-            ],
+            max_retries=2,
+            base_delay_s=0.1,
         )
-        data = json.loads(r.choices[0].message.content.strip().strip("`").removeprefix("json"))
+        data = llm_res.data
         ans, cites = str(data["answer"]), list(data.get("cites", []))
         if not cites or not set(cites) <= allowed or BANNED.search(ans) or len(ans.split()) > MAX_WORDS + 20:
+            logger.info("chat_grounded_rejected reason=guard_check")
             return None
-        return {"reply": ans, "cites": cites}
-    except Exception:
+        faith = check_faithfulness(ans, ev, cites=cites)
+        if faith["verdict"] == "unsupported":
+            logger.info(
+                "chat_grounded_rejected reason=faithfulness_unsupported score=%s",
+                faith["faithfulness_score"],
+            )
+            return None
+        return {
+            "reply": ans,
+            "cites": cites,
+            "faithfulness": {
+                "verdict": faith["verdict"],
+                "score": faith["faithfulness_score"],
+            },
+            "llm_meta": {
+                "provider": llm_res.provider,
+                "model": llm_res.model,
+                "attempts": llm_res.attempts,
+                "latency_ms": llm_res.latency_ms,
+                "total_tokens": llm_res.total_tokens,
+            },
+        }
+    except Exception as exc:
+        logger.info("chat_grounded_rejected reason=%s", type(exc).__name__)
         return None
 
 

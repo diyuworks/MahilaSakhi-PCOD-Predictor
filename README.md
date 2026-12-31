@@ -342,6 +342,47 @@ python scripts/capture_screenshots.py
 
 ---
 
+## 🤖 LangGraph Screening Agent (`/agent/screen`)
+
+On branch `feat/langgraph-screening-agent`, MahilaSakhi adds a stateful **LangGraph** screening workflow (`backend/v3/screening_agent.py` + `backend/v3/agent_api.py`) without altering any existing endpoint (`/v3/assess`, `/chat`, `/predict`, `/screen`, `/v3/delete`, `/v3/visit-prep-pdf`).
+
+```mermaid
+flowchart TD
+    S(["START"]) --> V["1. validate_input"]
+    V --> RF["2. red_flag_check"]
+    RF -->|Urgent red flag or invalid input| RP["8. report"]
+    RF -->|Safe| US["3. check_ultrasound"]
+    US -->|Missing Follicle L/R| RP
+    US -->|Present| RM["4. risk_model (Random Forest tool)"]
+    RM --> RE["5. retrieve_evidence (verified chunks only)"]
+    RE --> EX["6. explain (LLM JSON Schema + retry)"]
+    EX --> SC["7. safety_check (banned / cites / faithfulness)"]
+    SC -->|Failed & retries < 1| EX
+    SC -->|Blocked after 1 retry -> fixed safe msg| HR_CHK{"probability >= 0.65?"}
+    SC -->|Passed| HR_CHK
+    HR_CHK -->|Yes| HR["human_review (LangGraph interrupt)"]
+    HR_CHK -->|No| RP
+    HR -->|Reviewer resumes w/ token| RP
+    RP --> E(["END"])
+```
+
+### Key Safeguards & Configuration
+* **Urgent red flags always win:** `validate_input` never short-circuits before `red_flag_check`, so acute symptoms / PHQ-9 item 9 / postmenopausal bleeding still return urgent advice even if other fields are missing or invalid. Non-urgent red flags (`4_6_weeks`) are included in the final report.
+* **No ultrasound = no risk score:** Reuses `REQUIRED = ["Follicle No. (L)", "Follicle No. (R)"]` from `clinical_mode.py`. The LLM never calculates or alters the RF probability.
+* **High-risk threshold (`0.65`):** Reused from `backend/app.py:208` (**NOT clinically validated**). Verified against `pcod_clinical_v3.pkl` on synthetic profiles (`low=0.029`, `mid=0.622`, `high=0.967`).
+* **Checkpointer (Option B):** `MemorySaver` by default. Persistent SQLite (`data/agent_checkpoints.sqlite`, gitignored, outside `backend/`, **synthetic data only**) activates only when `AGENT_CHECKPOINTER=sqlite`.
+* **Reviewer auth:** `thread_id` is always generated server-side (`uuid4`). `GET /agent/screen/<id>` and `POST /agent/screen/<id>/resume` require `REVIEWER_TOKEN` (`Authorization: Bearer` or `X-Reviewer-Token`); if unset, both return `503`. Unauthenticated callers receive `401` with zero health data.
+* **Tracing:** Per-node metadata-only logging (`node`, `latency_ms`, `error`) with optional Langfuse enabled only when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set. Zero patient/health text is logged or traced.
+
+### Reproduce Tests & Routing Eval
+```bash
+pip install -r requirements-agent.txt
+python -m pytest tests -v
+python scripts/eval_agent_routing.py
+```
+
+---
+
 ## 🎯 Roadmap & Future Improvements
 
 * 🏥 **Native Clinician Translation Reviews**: Specialized gynecological dialect audits for regional Gujarati and Hindi terminology.

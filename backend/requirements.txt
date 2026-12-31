@@ -2,7 +2,7 @@ flask
 flask-cors
 gunicorn
 numpy
-scikit-learn
+scikit-learn==1.8.0
 pandas
 openai
 openpyxl

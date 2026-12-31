@@ -26,6 +26,7 @@ if os.path.exists(_env_file):
 
 # v3 engine imports
 from v3 import api as v3api
+from v3 import agent_api
 from v3.clinical_mode import predict_clinical
 from v3.context import derive_context
 from v3.chat import handle_chat
@@ -123,6 +124,10 @@ if os.environ.get("NVIDIA_API_KEY"):
 # Register v3 engine blueprint and attach LLM client
 v3api._llm_client = client
 app.register_blueprint(v3api.bp)
+
+# Register LangGraph screening agent blueprint (old endpoints unchanged)
+agent_api.configure_agent(model=model, feature_names=FEATURE_NAMES, llm_client=client)
+app.register_blueprint(agent_api.bp)
 
 
 # Legacy root endpoint replaced by SPA serve_frontend below

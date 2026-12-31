@@ -36,3 +36,10 @@ backend/.env
 # Stray nested copy & scripts
 mahilasakhi/
 *.ps1
+
+# Local agent checkpoint databases (synthetic/dev only; never commit)
+data/
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal

@@ -16,10 +16,31 @@ DOSE = [
     r"kitni (goli|tablet|dawai|dawa)", r"kitna (lena|khana)",
     r"how (much|many).*(take|tablet|pill)", "कितनी (गोली|दवा|टैबलेट)", "खुराक", "कितना लेना"
 ]
+_SELF_REF = (
+    r"(?:\b(?:i|i'?m|me|my|mine|mujhe|mujhko|main|mai|mera|meri|mere|apna|apni|apne)\b"
+    r"|मुझे|मुझको|मैं|मेरा|मेरी|मेरे)"
+)
+_DIAG_WORD = r"(?:\bdiagnos\w*|\bsuffer\w*|निदान|डायग्नोस\w*)"
+
 DIAGNOSE = [
-    r"do i have (pcos|pcod)", r"am i (suffering|diagnosed)", r"kya mujhe (pcos|pcod)", r"mujhe (pcos|pcod) hai (kya|na)",
-    r"(pcos|pcod).*(suffer\w*|diagnos\w*)", r"(suffer\w*|diagnos\w*).*(pcos|pcod)",
-    "क्या मुझे (पीसीओएस|पीसीओडी)", r"\bdiagnos\w*"
+    r"\bdo i have (?:pcos|pcod|it)\b",
+    r"\b(?:if|whether) i have (?:pcos|pcod|it)\b",
+    r"\bis this (?:pcos|pcod)\b",
+    r"\bam i (?:suffering|diagnosed)\b",
+    r"\bkya mujhe (?:pcos|pcod|ye|yeh)\b",
+    r"\bmujhe (?:pcos|pcod|ye|yeh) hai\b",
+    r"\b(?:kya )?mujhe (?:pcos|pcod) hai (?:kya|na)\b",
+    r"\b(?:pcos|pcod) hai (?:ya nahi|kya)\b",
+    r"\b(?:pcos|pcod)\s+diagnosis\b",
+    r"\bdiagnosis\s+(?:batao|bataiye|bata|do|de|dedo|please|pls|plz|chahiye)\b",
+    r"\b(?:please|pls|plz|batao|bataiye|tell)\b.*\bdiagnosis\b",
+    r"\bdiagnose\s+(?:me|my)\b",
+    r"क्या मुझे (?:पीसीओएस|पीसीओडी|यह|ये)",
+    r"क्या मैं (?:पीसीओएस|पीसीओडी)",
+    r"(?:निदान|डायग्नोसिस)\s*(?:बताओ|बताइए|करो|कीजिए|चाहिए|दो)",
+    r"(?:पीसीओएस|पीसीओडी)\s*(?:है\s*या\s*नहीं|निदान|डायग्नोसिस)",
+    rf"{_SELF_REF}.*{_DIAG_WORD}",
+    rf"{_DIAG_WORD}.*{_SELF_REF}",
 ]
 
 _C = [re.compile(p, re.I) for p in CRISIS]

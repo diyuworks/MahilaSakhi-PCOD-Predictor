@@ -72,8 +72,8 @@ Configure the following in the Render Dashboard (**Environment** tab):
 
 | Variable | Required? | Example / Default | Description |
 |---|---|---|---|
-| `NVIDIA_API_KEY` | Optional (Fallback available) | `nvapi-...` | API key for NVIDIA NIM API (`meta/llama-3.1-70b-instruct`). If omitted, deterministic rule-based grounding is used. |
-| `LLM_MODEL` | Optional | `meta/llama-3.1-70b-instruct` | NVIDIA NIM model identifier. |
+| `NVIDIA_API_KEY` | Optional (Fallback available) | `nvapi-...` | API key for NVIDIA NIM API (`nvidia/nemotron-3-ultra-550b-a55b`). If omitted, deterministic rule-based grounding is used. |
+| `LLM_MODEL` | Optional | `nvidia/nemotron-3-ultra-550b-a55b` | NVIDIA NIM model identifier. |
 | `ALLOWED_ORIGIN` | **Required in Prod** | `https://mahilasakhi.vercel.app` | Comma-separated whitelist of allowed frontend origins for CORS. Wildcard `*` is disabled when `FLASK_ENV=production`. |
 | `FLASK_ENV` | **Required in Prod** | `production` | Enforces production mode, disallowing debug endpoints and wildcard CORS. |
 | `PORT` | Auto-provided | `10000` | Injected automatically by Render. |

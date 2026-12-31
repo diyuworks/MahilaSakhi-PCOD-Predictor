@@ -305,3 +305,27 @@ def test_agent_api_security_and_server_uuid(monkeypatch):
         assert r_res.status_code == 200
         assert r_res.get_json()["review_decision"] == "approved"
         assert r_res.get_json()["risk_probability"] >= HIGH_RISK_THRESHOLD
+
+
+def test_agent_api_disabled_gracefully_without_langgraph(monkeypatch):
+    monkeypatch.setattr(agent_api, "is_agent_available", lambda: False)
+    flask_app.config["TESTING"] = True
+    with flask_app.test_client() as client:
+        assert client.post("/agent/screen", json={"age": 28}, environ_overrides={"REMOTE_ADDR": "198.51.100.1"}).status_code == 503
+        assert client.get("/agent/screen/abc", environ_overrides={"REMOTE_ADDR": "198.51.100.1"}).status_code == 503
+        assert client.post("/agent/screen/abc/resume", json={"decision": "ok"}, environ_overrides={"REMOTE_ADDR": "198.51.100.1"}).status_code == 503
+
+
+def test_agent_screen_rate_limited_429():
+    agent_api.configure_agent(model=MODEL, feature_names=FEATURES, llm_client=None, chunks=FIXTURE_CHUNKS)
+    flask_app.config["TESTING"] = True
+    with flask_app.test_client() as client:
+        codes = [
+            client.post(
+                "/agent/screen",
+                json={"age": 27, "features": {"BMI": 24}},
+                environ_overrides={"REMOTE_ADDR": "198.51.100.9"},
+            ).status_code
+            for _ in range(12)
+        ]
+        assert 429 in codes

@@ -27,6 +27,7 @@ from langgraph.types import interrupt
 from .agent_tracing import append_trace, trace_node
 from .clinical_mode import REQUIRED as ULTRASOUND_REQUIRED
 from .clinical_mode import predict_clinical
+from .config import AGENT_EXPLAIN_MAX_TOKENS, DEFAULT_LLM_MODEL
 from .context import derive_context
 from .explain import BANNED
 from .faithfulness import check_faithfulness
@@ -348,7 +349,7 @@ def build_screening_graph(
                 "trace": append_trace(state, "explain", ms, "template"),
             }
 
-        model_name = llm_model or os.environ.get("LLM_MODEL", "meta/llama-3.1-8b-instruct")
+        model_name = llm_model or os.environ.get("LLM_MODEL", DEFAULT_LLM_MODEL)
         system = AGENT_EXPLAIN_SYSTEM
         violation = state.get("safety_violation")
         if violation:
@@ -371,7 +372,7 @@ def build_screening_graph(
                 user_prompt=json.dumps(payload),
                 schema=EXPLAIN_AGENT_SCHEMA,
                 temperature=0.1,
-                max_tokens=300,
+                max_tokens=AGENT_EXPLAIN_MAX_TOKENS,
                 max_retries=llm_max_retries,
                 base_delay_s=0.05,
             )

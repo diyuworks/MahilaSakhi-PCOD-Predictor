@@ -11,6 +11,7 @@ import os
 import re
 from typing import Any, Dict, List, Optional
 
+from .config import DEFAULT_LLM_MODEL, EXPLAIN_MAX_TOKENS
 from .faithfulness import check_faithfulness
 from .llm_client import EXPLAIN_RESPONSE_SCHEMA, call_structured_llm
 
@@ -57,7 +58,7 @@ def explain(
     max_retries: int = 2,
 ) -> Dict[str, Any]:
     if model is None:
-        model = os.environ.get("LLM_MODEL", "meta/llama-3.1-8b-instruct")
+        model = os.environ.get("LLM_MODEL", DEFAULT_LLM_MODEL)
     all_chunks = [c for cs in chunks_by_domain.values() for c in cs]
     allowed = {c["id"] for c in all_chunks}
     if client is None or not allowed:       # no verified evidence -> never free-generate
@@ -77,7 +78,7 @@ def explain(
             user_prompt=json.dumps(payload),
             schema=EXPLAIN_RESPONSE_SCHEMA,
             temperature=0.1,
-            max_tokens=700,
+            max_tokens=EXPLAIN_MAX_TOKENS,
             max_retries=max_retries,
             base_delay_s=0.1,
         )

@@ -31,6 +31,14 @@ CONCERN_TO_DOMAIN = {
 TIER_FOCUS_NOW = 4.0
 TIER_MONITOR = 2.0
 
+# Default NVIDIA NIM reasoning model (overridable via LLM_MODEL env var).
+DEFAULT_LLM_MODEL = "nvidia/nemotron-3-ultra-550b-a55b"
+# Token budgets sized for reasoning + final JSON output.
+CHAT_MAX_TOKENS = 1024
+EXPLAIN_MAX_TOKENS = 1500
+JUDGE_MAX_TOKENS = 1024
+AGENT_EXPLAIN_MAX_TOKENS = 1024
+
 # Evidence retriever selection: "vector" (default: FAISS + abstention, with
 # automatic fallback to "tfidf"), "tfidf", "bm25", or "hybrid".
 # Override at runtime via the RETRIEVER_MODE environment variable.

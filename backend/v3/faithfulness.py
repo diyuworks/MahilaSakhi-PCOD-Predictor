@@ -17,6 +17,8 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
+from .config import DEFAULT_LLM_MODEL, JUDGE_MAX_TOKENS
+
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
 _WORD_RE = re.compile(r"[a-zA-Z0-9]+")
 _NUMBER_RE = re.compile(r"\b\d+(?:\.\d+)?(?:\s?(?:mg|mcg|ml|iu|%|years?|months?|weeks?|days?|sites?))?\b", re.I)
@@ -200,7 +202,7 @@ def check_faithfulness_llm(
     if client is None:
         return check_faithfulness(answer, retrieved_chunks, cites=cites)
     if model is None:
-        model = os.environ.get("LLM_MODEL", "meta/llama-3.1-8b-instruct")
+        model = os.environ.get("LLM_MODEL", DEFAULT_LLM_MODEL)
     by_id = {c["id"]: c for c in retrieved_chunks if "id" in c}
     used = [{"id": cid, "text": by_id[cid].get("text", "")} for cid in cites if cid in by_id]
     invalid_cites = [cid for cid in cites if cid not in by_id]
@@ -211,7 +213,7 @@ def check_faithfulness_llm(
         r = client.chat.completions.create(
             model=model,
             temperature=0.0,
-            max_tokens=500,
+            max_tokens=JUDGE_MAX_TOKENS,
             messages=[
                 {"role": "system", "content": JUDGE_SYSTEM},
                 {"role": "user", "content": json.dumps(payload)},

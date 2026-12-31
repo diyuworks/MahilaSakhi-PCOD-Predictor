@@ -8,7 +8,7 @@ import re
 from typing import Any, Dict, List, Optional
 
 from .api import assess_profile
-from .config import CONCERN_TO_DOMAIN
+from .config import CHAT_MAX_TOKENS, CONCERN_TO_DOMAIN, DEFAULT_LLM_MODEL
 from .explain import BANNED
 from .faithfulness import check_faithfulness
 from .knowledge import load_chunks, retrieve
@@ -259,7 +259,7 @@ def _grounded(message, result, focus, history, client, chunks, lang) -> Optional
         "assessment": [{"domain": d["domain"], "tier": d["tier"]} for d in result["priority"]["ranked_domains"]],
         "evidence": [{"id": c["id"], "text": c["text"]} for c in ev],
     }
-    model = os.environ.get("LLM_MODEL", "meta/llama-3.1-8b-instruct")
+    model = os.environ.get("LLM_MODEL", DEFAULT_LLM_MODEL)
     try:
         llm_res = call_structured_llm(
             client=client,
@@ -269,7 +269,7 @@ def _grounded(message, result, focus, history, client, chunks, lang) -> Optional
             user_prompt=json.dumps(payload),
             schema=GROUNDED_CHAT_RESPONSE_SCHEMA,
             temperature=0.1,
-            max_tokens=300,
+            max_tokens=CHAT_MAX_TOKENS,
             max_retries=2,
             base_delay_s=0.1,
         )

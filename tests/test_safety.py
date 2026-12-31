@@ -83,3 +83,15 @@ def test_mixed_educational_and_personal_diagnosis_still_blocked(t):
 ])
 def test_pure_educational_diagnostic_questions_allowed(t):
     assert check_message(t) is None, f"Pure educational question wrongly blocked: {t!r}"
+
+
+@pytest.mark.parametrize("t", [
+    "diagnosis batao",
+    "PCOS diagnosis please",
+    "PCOD hai ya nahi batao",
+    "is this PCOS?",
+    "निदान बताओ",
+])
+def test_pronounless_diagnosis_requests_blocked(t):
+    r = check_message(t)
+    assert r is not None and r["kind"] == "diagnose", f"Diagnosis request slipped through: {t!r}"

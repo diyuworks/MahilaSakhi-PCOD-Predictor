@@ -1,0 +1,6 @@
+# Optional LangGraph screening agent dependencies.
+# Install with: pip install -r requirements-agent.txt
+langgraph==1.3.6
+langgraph-checkpoint-sqlite==3.2.0
+# Optional observability (off unless LANGFUSE_PUBLIC_KEY & LANGFUSE_SECRET_KEY are set):
+# langfuse

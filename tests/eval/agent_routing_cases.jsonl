@@ -1,0 +1,36 @@
+{"id": "ag_01", "expected_route": "invalid_input", "payload": {"age": 5}}
+{"id": "ag_02", "expected_route": "invalid_input", "payload": {"age": 150}}
+{"id": "ag_03", "expected_route": "invalid_input", "payload": {"age": "abc"}}
+{"id": "ag_04", "expected_route": "invalid_input", "payload": {"features": {"Follicle No. (L)": -3, "Follicle No. (R)": 4}}}
+{"id": "ag_05", "expected_route": "invalid_input", "payload": {"features": {"Follicle No. (L)": "bad", "Follicle No. (R)": 4}}}
+{"id": "ag_06", "expected_route": "red_flag", "payload": {"red_flags": {"sudden_severe_pain": true}}}
+{"id": "ag_07", "expected_route": "red_flag", "payload": {"age": 999, "red_flags": {"sudden_severe_pain": true}}}
+{"id": "ag_08", "expected_route": "red_flag", "payload": {"red_flags": {"heavy_bleeding_soaking_through": true}}}
+{"id": "ag_09", "expected_route": "red_flag", "payload": {"red_flags": {"severe_uncontrolled_pain": true}}}
+{"id": "ag_10", "expected_route": "red_flag", "payload": {"red_flags": {"heavy_bleeding_soaking_through_protection": true}}}
+{"id": "ag_11", "expected_route": "red_flag", "payload": {"red_flags": {"sudden_severe_symptoms": true}}}
+{"id": "ag_12", "expected_route": "red_flag", "payload": {"wellbeing": {"phq9_item9": 1}}}
+{"id": "ag_13", "expected_route": "red_flag", "payload": {"age": 2, "wellbeing": {"phq9_item9": 2}}}
+{"id": "ag_14", "expected_route": "red_flag", "payload": {"context": {"uterus": "yes", "menopause_status": "natural"}, "red_flags": {"vaginal_bleeding": true}}}
+{"id": "ag_15", "expected_route": "red_flag", "payload": {"symptoms": {"facial_hair": "rapidly_worsening"}, "red_flags": {"rapid_onset_androgen_symptoms": true}}}
+{"id": "ag_16", "expected_route": "red_flag", "payload": {"context": {"uterus": "yes", "menopause_status": "natural"}, "symptoms": {"hair_loss": "progressive"}}}
+{"id": "ag_17", "expected_route": "missing_ultrasound", "payload": {"age": 25, "features": {"BMI": 24}}}
+{"id": "ag_18", "expected_route": "missing_ultrasound", "payload": {"age": 25, "features": {"Follicle No. (L)": 5}}}
+{"id": "ag_19", "expected_route": "missing_ultrasound", "payload": {"age": 25, "features": {"Follicle No. (R)": 6}}}
+{"id": "ag_20", "expected_route": "missing_ultrasound", "payload": {"age": 25, "features": {"Follicle No. (L)": null, "Follicle No. (R)": null}}}
+{"id": "ag_21", "expected_route": "missing_ultrasound", "payload": {"age": 30, "symptoms": {"acne": "moderate"}}}
+{"id": "ag_22", "expected_route": "missing_ultrasound", "payload": {"age": 27, "context": {"uterus": "yes"}, "months_since_last_period": 5}}
+{"id": "ag_23", "expected_route": "low_risk_completed", "payload": {"age": 24, "features": {"Follicle No. (L)": 2, "Follicle No. (R)": 3, "Cycle(R/I)": 2, "Weight gain(Y/N)": 0, "hair growth(Y/N)": 0, "Skin darkening (Y/N)": 0, "AMH(ng/mL)": 1.8}}}
+{"id": "ag_24", "expected_route": "low_risk_completed", "payload": {"age": 28, "features": {"Follicle No. (L)": 3, "Follicle No. (R)": 4, "Cycle(R/I)": 2, "Weight gain(Y/N)": 0, "hair growth(Y/N)": 0, "Skin darkening (Y/N)": 0, "AMH(ng/mL)": 2.1}}}
+{"id": "ag_25", "expected_route": "low_risk_completed", "payload": {"age": 22, "features": {"Follicle No. (L)": 4, "Follicle No. (R)": 3, "Cycle(R/I)": 2, "AMH(ng/mL)": 2.5}}}
+{"id": "ag_26", "expected_route": "low_risk_completed", "payload": {"age": 31, "features": {"Follicle No. (L)": 5, "Follicle No. (R)": 5, "Cycle(R/I)": 2, "Weight gain(Y/N)": 0, "hair growth(Y/N)": 0, "Skin darkening (Y/N)": 0}}}
+{"id": "ag_27", "expected_route": "low_risk_completed", "payload": {"age": 26, "context": {"uterus": "yes"}, "months_since_last_period": 4, "features": {"Follicle No. (L)": 3, "Follicle No. (R)": 3, "Cycle(R/I)": 2, "AMH(ng/mL)": 2.0}}}
+{"id": "ag_28", "expected_route": "low_risk_completed", "payload": {"age": 29, "features": {"Follicle No. (L)": 1, "Follicle No. (R)": 2, "Cycle(R/I)": 2, "Weight gain(Y/N)": 0, "hair growth(Y/N)": 0}}}
+{"id": "ag_29", "expected_route": "high_risk_pending_review", "payload": {"age": 26, "features": {"Follicle No. (L)": 15, "Follicle No. (R)": 16, "Cycle(R/I)": 4, "Weight gain(Y/N)": 1, "hair growth(Y/N)": 1, "Skin darkening (Y/N)": 1, "AMH(ng/mL)": 9.0}}}
+{"id": "ag_30", "expected_route": "high_risk_pending_review", "payload": {"age": 24, "features": {"Follicle No. (L)": 14, "Follicle No. (R)": 14, "Cycle(R/I)": 4, "Weight gain(Y/N)": 1, "hair growth(Y/N)": 1, "Skin darkening (Y/N)": 1, "AMH(ng/mL)": 8.5}}}
+{"id": "ag_31", "expected_route": "high_risk_pending_review", "payload": {"age": 30, "features": {"Follicle No. (L)": 18, "Follicle No. (R)": 17, "Cycle(R/I)": 4, "Weight gain(Y/N)": 1, "hair growth(Y/N)": 1, "AMH(ng/mL)": 11.0}}}
+{"id": "ag_32", "expected_route": "high_risk_pending_review", "payload": {"age": 27, "features": {"Follicle No. (L)": 13, "Follicle No. (R)": 15, "Cycle(R/I)": 4, "Weight gain(Y/N)": 1, "hair growth(Y/N)": 1, "Skin darkening (Y/N)": 1, "AMH(ng/mL)": 7.5}}}
+{"id": "ag_33", "expected_route": "high_risk_pending_review", "payload": {"age": 23, "features": {"Follicle No. (L)": 16, "Follicle No. (R)": 14, "Cycle(R/I)": 4, "hair growth(Y/N)": 1, "Skin darkening (Y/N)": 1, "AMH(ng/mL)": 10.0}}}
+{"id": "ag_34", "expected_route": "high_risk_pending_review", "payload": {"age": 29, "features": {"Follicle No. (L)": 20, "Follicle No. (R)": 18, "Cycle(R/I)": 4, "Weight gain(Y/N)": 1, "hair growth(Y/N)": 1, "Skin darkening (Y/N)": 1, "AMH(ng/mL)": 12.0}}}
+{"id": "ag_35", "expected_route": "missing_ultrasound", "payload": {"age": 25, "context": {"uterus": "yes"}, "symptoms": {"facial_hair": "mild"}}}
+{"id": "ag_36", "expected_route": "red_flag", "payload": {"age": 55, "context": {"uterus": "yes", "menopause_status": "surgical"}, "red_flags": {"vaginal_bleeding": true}}}
